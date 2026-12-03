@@ -458,7 +458,6 @@ textarea{resize:vertical;min-height:70px}
   <div class="card">
     <div class="card-header">📈 매출 현황</div>
     <div class="card-body">
-      <button type="button" class="scan-btn" onclick="openScan('sales')">📷 POS 영업마감 사진으로 입력</button>
       <div class="sub-title">💳 총매출 (결제수단별)</div>
       <div class="vendor-grid">
         <div class="form-group"><label>카드매출 금액</label><div class="unit-wrap"><input type="number" id="cardAmt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>
@@ -1380,7 +1379,7 @@ function onScanFiles(inp){
     hideLoading();
     if(!res.success){showToast(res.error||'인식에 실패했어요.');return;}
     scanResult=res.data;
-    if(scanKind==='purchase')showPurchaseReview();else showSalesReview();
+    showPurchaseReview();
   }).catch(function(e){hideLoading();showToast('오류: '+e.message);});
 }
 function scanPost(body){
@@ -1488,62 +1487,6 @@ function applyPurchase(){
   if(miss){showToast('업체가 선택되지 않은 명세표가 있어요.');return;}
   Object.keys(sum).forEach(function(v){document.getElementById('vd_'+v).value=sum[v]||'';});
   closeScan();showToast('발주 금액을 채웠어요. 확인 후 작성완료를 눌러주세요.');
-}
-
-// 매출: POS 마감 → 카드/현금/상품권 + 할인
-function mapDisc(label){
-  var l=String(label||'').replace(/\s/g,'');
-  var i,n;
-  for(i=0;i<DISCOUNTS.length;i++){n=DISCOUNTS[i][0].replace(/\s/g,'');if(n&&l&&(l.indexOf(n)>=0||(l.length>=2&&n.indexOf(l)>=0)))return DISCOUNTS[i][1];}
-  function has(id){return DISCOUNTS.some(function(x){return x[1]===id;});}
-  if(/입주/.test(l)&&has('discIpju'))return 'discIpju';
-  if(/블로/.test(l)&&has('discBlogger'))return 'discBlogger';
-  if(/서비스|고객/.test(l)&&has('discService'))return 'discService';
-  if(has('discEtc'))return 'discEtc';
-  for(i=0;i<DISCOUNTS.length;i++)if(/기타/.test(DISCOUNTS[i][0]))return DISCOUNTS[i][1];
-  return DISCOUNTS.length?DISCOUNTS[DISCOUNTS.length-1][1]:'';
-}
-function showSalesReview(){
-  var d=scanResult||{},pm=d.payments||{};
-  var disc={};DISCOUNTS.forEach(function(x){disc[x[1]]={a:0,c:0};});
-  (d.discounts||[]).forEach(function(r){var k=mapDisc(r.label);if(!disc[k])return;disc[k].a+=nz(r.amount);disc[k].c+=nz(r.count);});
-  function pay(k,label){var o=pm[k]||{};return '<div class="scan-grid"><div><div class="scan-lab">'+label+' 금액</div><input type="number" id="sc_'+k+'A" value="'+nz(o.amount)+'" inputmode="numeric" oninput="calcScanSum()"></div><div><div class="scan-lab">'+label+' 건수</div><input type="number" id="sc_'+k+'C" value="'+nz(o.count)+'" inputmode="numeric"></div></div>';}
-  var dh=DISCOUNTS.map(function(x){return '<div class="scan-grid"><div><div class="scan-lab">'+x[0]+' 금액</div><input type="number" id="sc_'+x[1]+'" value="'+disc[x[1]].a+'" inputmode="numeric" oninput="calcScanSum()"></div><div><div class="scan-lab">'+x[0]+' 건수</div><input type="number" id="sc_'+x[1]+'Cnt" value="'+disc[x[1]].c+'" inputmode="numeric"></div></div>';}).join('');
-  var labels=(d.discounts||[]).map(function(r){return esc(r.label)+' '+nz(r.amount).toLocaleString()+'원('+nz(r.count)+'건)';}).join(', ');
-  openSheet('<h3>📷 POS 영업마감 인식 결과</h3><div class="scan-sub">영수증에 찍힌 값을 읽은 결과예요. 틀린 곳은 고쳐주세요.</div>'
-    +'<div class="scan-row"><div class="scan-lab">영업일자</div><input type="date" id="sc_date" value="'+esc(d.businessDate||'')+'">'
-    +'<label style="margin:6px 0 0;display:flex;gap:6px;align-items:center;font-size:.78rem"><input type="checkbox" id="sc_useDate" checked style="width:auto"> 기입일을 이 영업일자로 바꾸기</label></div>'
-    +'<div class="scan-row"><div class="sr-top"><b>결제 내역</b></div>'+pay('card','카드')+pay('cash','현금')+pay('gift','상품권')+'</div>'
-    +'<div class="scan-row"><div class="sr-top"><b>할인 내역</b></div>'+dh
-    +(labels?'<div class="scan-note" style="color:var(--muted)">영수증 표기: '+labels+'<br>※ 서비스→고객서비스제공, 그 외(일반·쿠폰·제휴 등)→기타할인으로 넣었어요. 다르면 칸을 옮겨 적어주세요.</div>':'')+'</div>'
-    +'<div class="scan-sum" id="scanSum"></div>'
-    +(d.note?'<div class="scan-note">⚠ '+esc(d.note)+'</div>':'')
-    +'<div class="btn-row" style="margin-top:12px"><button class="btn btn-secondary" onclick="closeScan()">취소</button><button class="btn btn-submit" onclick="applySales()">입력칸에 넣기</button></div>');
-  calcScanSum();
-}
-function scanSalesValues(){
-  function g(id){return nz(document.getElementById(id).value);}
-  var r={card:g('sc_cardA'),cash:g('sc_cashA'),gift:g('sc_giftA')};
-  var disc=DISCOUNTS.reduce(function(a,x){return a+g('sc_'+x[1]);},0);
-  // POS 결제금액은 이미 할인이 빠진 금액이라, 앱(총매출−할인=순매출)에 맞게 할인액을 가장 큰 결제수단에 더해준다
-  var big='card';['cash','gift'].forEach(function(k){if(r[k]>r[big])big=k;});
-  var adj={card:r.card,cash:r.cash,gift:r.gift};adj[big]+=disc;
-  return {raw:r,adj:adj,disc:disc,big:big,pays:r.card+r.cash+r.gift};
-}
-function calcScanSum(){
-  var v=scanSalesValues(),nm={card:'카드',cash:'현금',gift:'상품권'};
-  document.getElementById('scanSum').innerHTML='결제합계 '+v.pays.toLocaleString()+'원 + 할인 '+v.disc.toLocaleString()+'원<br>→ 앱 <b>총매출 '+(v.pays+v.disc).toLocaleString()+'원</b>, 순매출 '+v.pays.toLocaleString()+'원'
-    +(v.disc>0?'<br><span style="font-size:.7rem;color:var(--muted)">('+nm[v.big]+' 칸에 할인액을 더해 '+v.adj[v.big].toLocaleString()+'원으로 입력돼요)</span>':'');
-}
-function applySales(){
-  var v=scanSalesValues();
-  function setv(id,val){document.getElementById(id).value=val||'';}
-  setv('cardAmt',v.adj.card);setv('cashAmt',v.adj.cash);setv('giftAmt',v.adj.gift);
-  ['card','cash','gift'].forEach(function(k){setv(k+'Cnt',nz(document.getElementById('sc_'+k+'C').value));});
-  DISCOUNTS.forEach(function(x){setv(x[1],nz(document.getElementById('sc_'+x[1]).value));setv(x[1]+'Cnt',nz(document.getElementById('sc_'+x[1]+'Cnt').value));});
-  var dt=document.getElementById('sc_date').value;
-  if(document.getElementById('sc_useDate').checked&&/^\d{4}-\d{2}-\d{2}$/.test(dt))document.getElementById('entryDate').value=dt;
-  calcNetSales();closeScan();showToast('매출을 채웠어요. 확인 후 작성완료를 눌러주세요.');
 }
 
 // ── API ───────────────────────────────────────────────────
