@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#112044">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="매출일보">
+<meta name="apple-mobile-web-app-title" content="고이안">
 <meta name="mobile-web-app-capable" content="yes">
 <title>매출일보</title>
 <script src="../config.js"></script>
@@ -364,6 +364,9 @@ textarea{resize:vertical;min-height:70px}
 .hidden{display:none !important}
 .mt-8{margin-top:8px}.mt-12{margin-top:12px}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 </head>
 <body>
 
@@ -1404,12 +1407,19 @@ function similarVendors(name){
     return vk&&(vk===k||(vk.length>=2&&k.indexOf(vk)>=0)||(k.length>=2&&vk.indexOf(k)>=0));
   }).map(function(v){return v.name;});
 }
+function aliasMatch(supplier){
+  var k=normName(supplier);if(!k)return null;
+  var vs=(CFG.vendors||[]).filter(function(v){return v.active!==false&&vendorKnown(v.id);});
+  for(var i=0;i<vs.length;i++){var al=vs[i].aliases||[];for(var j=0;j<al.length;j++){var ak=normName(al[j]);if(ak.length>=2&&k.indexOf(ak)>=0)return vs[i].id;}}
+  return null;
+}
 function vendorKnown(id){return !!id&&GROUPS.some(function(g){return g.items.some(function(it){return it[1]===id;});});}
 function showPurchaseReview(){
   var inv=(scanResult&&scanResult.invoices)||[];
   var opts='<option value="">— 업체 선택 —</option>'+GROUPS.reduce(function(a,g){return a.concat(g.items);},[]).map(function(it){return '<option value="'+it[1]+'">'+esc(it[0])+'</option>';}).join('');
   var groupNames=[];(CFG.vendors||[]).forEach(function(v){if(v.active!==false&&v.group&&groupNames.indexOf(v.group)<0)groupNames.push(v.group);});
   var gopts='<option value="">단독 항목 (묶음 없음)</option>'+groupNames.map(function(g){return '<option value="'+esc(g)+'">'+esc(g)+'</option>';}).join('');
+  inv.forEach(function(x){if(!vendorKnown(x.vendorId)){var m=aliasMatch(x.supplier);if(m){x.vendorId=m;x._viaAlias=true;}}});
   var rows=inv.map(function(x,i){
     var unknown=!vendorKnown(x.vendorId);
     var nm=String(x.supplier||'').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g,'').replace(/\s+/g,' ').trim();
@@ -1419,9 +1429,13 @@ function showPurchaseReview(){
       +'<div class="scan-lab">새 발주업체명</div><input type="text" id="prN'+i+'" value="'+esc(nm)+'" maxlength="30">'
       +'<div class="scan-lab">묶음</div><select id="prG'+i+'">'+gopts+'</select>'
       +'<button type="button" class="btn btn-secondary" style="margin-top:8px" onclick="registerFromScan('+i+')">＋ 새 발주업체로 등록</button></div>':'';
+    var short=nm.split(' ')[0]||nm;
+    var link=(unknown&&nm)?'<div class="reg-box" id="prL'+i+'" style="display:none"><label style="display:flex;gap:6px;align-items:center;font-size:.78rem;margin:0"><input type="checkbox" id="prLC'+i+'" style="width:auto"> 다음부터 이 상호를 선택한 업체로 자동 연결</label>'
+      +'<div class="scan-lab">연결할 상호 (예: 쿠팡, 이마트)</div><input type="text" id="prLN'+i+'" value="'+esc(short)+'" maxlength="20"></div>':'';
     return '<div class="scan-row" id="pr'+i+'"><div class="sr-top"><b>'+esc(x.supplier||'(상호 미확인)')+'</b>'+confBadge(x.confidence)+'</div>'
       +'<div class="scan-lab">입력할 발주업체</div><select id="prV'+i+'" onchange="toggleReg('+i+')">'+opts+'</select>'
-      +reg
+      +reg+link
+      +(x._viaAlias?'<div class="scan-note" style="margin:4px 0">🔗 등록된 별칭으로 자동 연결됐어요.</div>':'')
       +'<div class="scan-lab">금액 (부가세 포함 합계)</div><input type="number" id="prA'+i+'" value="'+(x.total==null?'':x.total)+'" inputmode="numeric">'
       +'<div class="scan-lab" style="margin-top:4px">'+(x.supply!=null?'공급가 '+nz(x.supply).toLocaleString()+' + 부가세 '+nz(x.vat).toLocaleString():'')+(x.pages>1?' · '+x.pages+'장':'')+'</div>'
       +(x.note?'<div class="scan-note">⚠ '+esc(x.note)+'</div>':'')
@@ -1438,6 +1452,7 @@ function showPurchaseReview(){
 function toggleReg(i){
   var box=document.getElementById('prR'+i),sel=document.getElementById('prV'+i);
   if(box&&sel)box.style.display=sel.value?'none':'block';
+  var lb=document.getElementById('prL'+i);if(lb&&sel)lb.style.display=sel.value?'block':'none';
 }
 // 확인 창에서 고친 값(금액·선택 업체)을 보관 — 업체 등록 후 화면을 다시 그려도 유지
 function keepReviewEdits(){
@@ -1488,6 +1503,17 @@ function applyPurchase(){
   });
   if(miss){showToast('업체가 선택되지 않은 명세표가 있어요.');return;}
   Object.keys(sum).forEach(function(v){document.getElementById('vd_'+v).value=sum[v]||'';});
+  // 별칭 연결 (체크한 것만) — 실패해도 금액 입력에는 영향 없음
+  var links=[];
+  inv.forEach(function(x,i){
+    var c=document.getElementById('prLC'+i);if(!c||!c.checked||!document.getElementById('prU'+i).checked)return;
+    var v=document.getElementById('prV'+i).value,al=(document.getElementById('prLN'+i).value||'').trim();
+    if(v&&normName(al).length>=2)links.push({vendorId:v,alias:al});
+  });
+  links.reduce(function(p,l){return p.then(function(){return callAPI('linkAlias',l).then(function(res){
+    if(res&&res.success){(CFG.vendors||[]).forEach(function(c){if(c.id===l.vendorId)c.aliases=res.aliases;});}
+    else if(res)showToast(res.error||'별칭을 저장하지 못했어요.');
+  });});},Promise.resolve()).catch(function(){});
   closeScan();showToast('발주 금액을 채웠어요. 확인 후 작성완료를 눌러주세요.');
 }
 
@@ -1526,6 +1552,7 @@ function mockAPI(action,params){
         }
         return resolve({success:true,data:{businessDate:'2026-11-30',totalSales:76000,totalCount:7,discountTotal:8580,netSales:67420,payments:{card:{amount:67420,count:3},cash:{amount:0,count:0},gift:{amount:0,count:0}},discounts:[{label:'일반',amount:8580,count:1}],note:''}});
       }
+      if(action==='linkAlias')return resolve({success:true,vendorId:params.vendorId,aliases:[params.alias]});
       if(action==='registerVendor')return resolve({success:true,vendor:{id:'vnew'+Date.now(),name:params.name,group:params.group||''}});
       if(action==='getMyRecords'||action==='getHistory')return resolve({success:true,rows:[]});
       resolve({success:true});
