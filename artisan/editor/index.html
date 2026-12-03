@@ -189,7 +189,8 @@ function api(action,params){
   }else{       // 로고처럼 큰 요청은 POST
     req=fetch(P.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
   }
-  return req.then(function(r){return r.text();})
+  var to=new Promise(function(_,rej){setTimeout(function(){rej(new Error('서버 응답이 너무 늦어요(60초). 잠시 후 다시 시도하거나, Apps Script 배포(새 버전)와 액세스 설정을 확인해 주세요.'));},60000);});
+  return Promise.race([req,to]).then(function(r){return r.text();})
     .then(function(t){var res;try{res=JSON.parse(t);}catch(e){throw new Error('서버 응답을 읽을 수 없어요. 배포 설정(액세스: 모든 사용자)을 확인하세요.');}
       if(!res.success)throw new Error(res.error||'오류');return res;});
 }
@@ -278,12 +279,13 @@ function renderVendors(){
     return '<div class="list-row '+(off?'hide-row':'')+'">'
       +'<input type="text" value="'+esc(v.name)+'" placeholder="업체명" oninput="BR.vendors['+i+'].name=this.value" '+(off?'readonly':'')+'>'
       +'<input type="text" class="g" value="'+esc(v.group||'')+'" placeholder="묶음(선택)" oninput="BR.vendors['+i+'].group=this.value" '+(off?'readonly':'')+'>'
+      +'<input type="text" class="g" value="'+esc((v.aliases||[]).join(', '))+'" placeholder="별칭 예: 쿠팡, 이마트" oninput="BR.vendors['+i+'].aliases=this.value.split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean)" '+(off?'readonly':'')+'>'
       +'<button class="ib" onclick="moveV('+i+',-1)">▲</button><button class="ib" onclick="moveV('+i+',1)">▼</button>'
       +(off?'<button class="ib" title="다시 사용" onclick="BR.vendors['+i+'].active=true;renderVendors()">↺</button>':'<button class="ib del" onclick="delVendor('+i+')">✕</button>')
       +'</div>';
   }).join('');
 }
-function addVendor(){BR.vendors.push({id:'',name:'',group:'',active:true});renderVendors();}
+function addVendor(){BR.vendors.push({id:'',name:'',group:'',aliases:[],active:true});renderVendors();}
 function delVendor(i){
   var v=BR.vendors[i];
   if(v.id){v.active=false;toast('숨김 처리됐어요. 과거 기록은 보존돼요.');}   // 저장된 업체는 숨김
