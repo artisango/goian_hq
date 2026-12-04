@@ -1638,10 +1638,16 @@ function callAPI(action,params){
   url.searchParams.set('token',P.API_TOKEN);
   url.searchParams.set('brandId',JSON.stringify(BRAND_ID));
   Object.keys(params).forEach(function(k){url.searchParams.set(k,JSON.stringify(params[k]));});
-  return withTimeout(fetch(url.toString()),60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
+  var req;
+  if(url.toString().length>1200){   // 입력 항목이 많아 주소가 너무 길면 구글이 거절(CORS 오류로 보임) → POST 로 보낸다
+    var body={action:action,token:P.API_TOKEN,brandId:BRAND_ID};
+    Object.keys(params).forEach(function(k){body[k]=params[k];});
+    req=fetch(P.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  }else req=fetch(url.toString());
+  return withTimeout(req,60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-04-v20';
+var APP_VER='2026-12-04-v21';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
