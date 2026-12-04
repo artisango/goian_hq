@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#112044">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="고현">
+<meta name="apple-mobile-web-app-title" content="매출일보">
 <meta name="mobile-web-app-capable" content="yes">
 <title>매출일보</title>
 <script src="../config.js"></script>
@@ -210,10 +210,11 @@ textarea{resize:vertical;min-height:70px}
 .cap-o2 .cap-otable{flex:1;width:50%;font-size:.86rem;table-layout:fixed}
 .cap-o2 .cap-otable th{font-size:.7rem;padding:2px 4px}
 .cap-o2 .cap-otable td{padding:1px 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cap-o2 .cap-otable th:nth-child(1){width:21%}
-.cap-o2 .cap-otable th:nth-child(2),.cap-o2 .cap-otable th:nth-child(3){width:31%}
-.cap-o2 .cap-otable th:nth-child(4){width:17%}
-.cap-o2 .cap-otable td:not(.l){overflow:visible;text-overflow:clip;padding:1px 3px;font-size:.8rem}
+.cap-o2 .cap-otable th:nth-child(1){width:34%}
+.cap-o2 .cap-otable th:nth-child(2),.cap-o2 .cap-otable th:nth-child(3){width:26%}
+.cap-o2 .cap-otable th:nth-child(4){width:14%}
+.cap-o2 .cap-otable td:not(.l){overflow:visible;text-overflow:clip;padding:1px 2px;font-size:.76rem;letter-spacing:-.02em}
+.cap-o2 .cap-otable td.l{font-size:.8rem;letter-spacing:-.03em}
 .cap-otot{margin-top:3px}
 .cap-skip{font-size:.72rem;color:var(--muted);text-align:right;margin-top:2px}
 #capture-card.d1 .cap-otable td{padding:2px 9px;font-size:.88rem}
@@ -336,6 +337,7 @@ textarea{resize:vertical;min-height:70px}
 
 .brand-logo{max-height:46px;max-width:200px;display:block;margin:0 auto 8px;object-fit:contain;background:#fff;padding:5px 12px;border-radius:6px}
 .cap-logo{height:38px;max-width:120px;object-fit:contain}
+.cap-logo.on-dark{background:#000;padding:5px 9px;border-radius:6px;height:42px;box-sizing:border-box}
 .preview-banner{background:#2c4a6e;color:#fff;text-align:center;font-size:.76rem;padding:6px 10px;letter-spacing:.04em}
 .fatal{max-width:520px;margin:60px auto;padding:24px;text-align:center;color:var(--muted);line-height:1.7;font-size:.9rem}
 .cnt-note{font-size:.68rem;color:var(--muted)}
@@ -755,7 +757,7 @@ function applyConfig(cfg){
   document.body.classList.toggle('theme-light',cfg.theme==='light');
   if(cfg.logo){
     var lg=document.getElementById('brandLogo');lg.src=cfg.logo;lg.classList.remove('hidden');
-    var cl=document.getElementById('capLogo');cl.src=cfg.logo;cl.classList.remove('hidden');
+    var cl=document.getElementById('capLogo');cl.src=cfg.logo;cl.classList.remove('hidden');cl.classList.toggle('on-dark',cfg.theme!=='light');
     // 설치 파일(zip)로 만든 index.html 에는 아이콘·manifest 가 이미 들어 있음 — 없을 때만 임시로 만든다
     if(!document.querySelector('link[rel="apple-touch-icon"]')){var ic=document.createElement('link');ic.rel='apple-touch-icon';ic.href=cfg.logo;document.head.appendChild(ic);}
     if(!document.querySelector('link[rel="icon"]')){var fi=document.createElement('link');fi.rel='icon';fi.href=cfg.logo;document.head.appendChild(fi);}
@@ -1639,7 +1641,7 @@ function callAPI(action,params){
   return withTimeout(fetch(url.toString()),60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-04-v18';
+var APP_VER='2026-12-04-v20';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
