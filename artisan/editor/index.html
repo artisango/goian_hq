@@ -110,9 +110,28 @@ header small{color:#6a7389!important;opacity:1!important}
     <div class="hint">• <b>묶음</b>을 같은 이름으로 적으면 앱에서 한 항목(예: 음료)으로 묶여 표시돼요. 비워두면 업체 단독 항목이에요.<br>• 이미 저장된 업체를 삭제하면 <b>숨김</b> 처리되고 과거 기록은 그대로 보존돼요. 이름은 자유롭게 바꿔도 기록이 유지됩니다.</div>
   </div></div>
 
-  <div class="card"><div class="ch">④ 할인 항목 <button class="btn b-line sm" style="margin:0" onclick="addDisc()">＋ 추가</button></div><div class="cb">
+  <div class="card"><div class="ch">④ 매출 항목 (결제수단) <button class="btn b-line sm" style="margin:0" onclick="addSale()">＋ 추가</button></div><div class="cb">
+    <div id="saleRows"></div>
+    <div class="hint">• 매장에서 쓰는 결제수단을 추가하세요. 예) 간편결제, 캐치페이, 식권대장. 각 항목은 <b>금액과 건수</b>를 함께 입력합니다.<br>• 안 쓰는 항목은 삭제(숨김)해도 과거 기록은 보존돼요. 매출 항목은 최소 1개는 사용해야 해요.</div>
+  </div></div>
+
+  <div class="card"><div class="ch">⑤ 할인 항목 <button class="btn b-line sm" style="margin:0" onclick="addDisc()">＋ 추가</button></div><div class="cb">
     <div id="discRows"></div>
     <div class="hint">• 입점한 백화점·상권에서 생기는 할인 종류를 자유롭게 추가하세요. 각 항목은 <b>금액과 건수</b>를 함께 입력합니다.<br>• 이미 저장된 항목을 삭제하면 <b>숨김</b> 처리되고 과거 기록은 그대로 보존돼요. 이름을 바꿔도 기록이 유지됩니다.</div>
+  </div></div>
+
+  <div class="card"><div class="ch">⑥ 기타 항목 (선택) <button class="btn b-line sm" style="margin:0" onclick="addOther()">＋ 추가</button></div><div class="cb">
+    <div id="othRows"></div>
+    <div class="hint">• 매출 합계에 <b>포함되지 않는</b> 금액을 따로 기록할 때 쓰세요. 예) 선결제 충전, 선결제 사용. <b>금액만</b> 입력하고, 일보 이미지에는 입력한 항목만 표시돼요.<br>• 필요 없으면 비워 두세요. 삭제하면 숨김 처리되고 과거 기록은 보존돼요.</div>
+  </div></div>
+
+  <div class="card"><div class="ch">⑦ 사용 기능</div><div class="cb">
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.9rem;line-height:1.5"><input type="checkbox" id="posScanChk" style="width:auto;margin-top:4px" onchange="BR.posScan=this.checked"> <span><b>매출 마감 명세표(POS) 사진 인식</b> 사용<br><span style="font-size:.78rem;color:#7a6a52">앱 매출 현황 위에 📷 버튼이 생겨요. 결제수단·할인·기타 항목은 위 ④⑤⑥에 등록한 이름 기준으로 채워지고, 직원이 확인 후 입력합니다. (사진 인식 하루 한도를 거래명세표와 함께 사용)</span></span></label>
+  </div></div>
+
+  <div class="card"><div class="ch">⑧ 앱 화면 색</div><div class="cb">
+    <select id="themeSel" onchange="BR.theme=this.value;$('iconBg').value=this.value==='light'?'#ffffff':'#000000'"><option value="dark">검정 헤더 (흰색·밝은 로고용)</option><option value="light">밝은 헤더 (검정·어두운 로고용)</option></select>
+    <div style="font-size:.78rem;color:#7a6a52;margin-top:6px">로고 색에 맞춰 앱 맨 위 화면 색을 고릅니다. 설치 아이콘 배경은 '설치 파일 받기' 옆 선택에서 같이 맞춰 주세요(밝은 헤더 → 흰색).</div>
   </div></div>
 
   <button class="btn b-red" onclick="confirmBrand()">확정 → 매출일보 시안 보기</button>
@@ -142,7 +161,7 @@ header small{color:#6a7389!important;opacity:1!important}
         <div class="hint" id="connectMsg">비워두고 연결하면 이 플랫폼 시트 안에 저장돼요 (테스트용).</div></li>
       <li><b>설치 파일 묶음(zip) 받기 <span style="color:#c0392b">(권장)</span></b><br><select id="iconBg" style="margin-right:6px"><option value="#000000">아이콘 배경: 검정</option><option value="#ffffff">아이콘 배경: 흰색</option></select><button class="btn b-red" onclick="downloadPack()">⬇ 브랜드 설치 파일(zip) 다운로드</button>
         <div class="hint">압축을 풀면 <b>브랜드 폴더</b>가 나와요. 그 안의 파일 5개(index.html, manifest.webmanifest, sw.js, 아이콘 png)를 GitHub의 <code>artisan/브랜드폴더/</code>에 모두 올려주세요. 핸드폰 <b>홈 화면 아이콘이 브랜드 로고로</b> 나오고 갤럭시의 크롬 표시도 사라져요.</div></li>
-      <li><b>(간단) index.html 만 받기</b><br><button class="btn b-line" onclick="downloadIndex()">⬇ 이 브랜드 index.html 다운로드</button><div class="hint">아이콘이 기본 모양으로 나올 수 있어요.</div></li>
+      <li><b>앱 업데이트 때는 index.html 만 받기</b> <span style="color:#2e7d32">(처음 1번 zip을 올렸다면)</span><br><button class="btn b-line" onclick="downloadIndex()">⬇ 이 브랜드 index.html 다운로드</button><div class="hint">zip의 아이콘·manifest·sw.js 는 <b>처음 한 번만</b> 올리면 돼요. 이후 앱 수정 공지 때는 이 index.html 하나만 올리면 됩니다. (로고를 바꿨을 때만 zip을 다시 받으세요)</div></li>
       <li><b>GitHub에 올리기</b><br>저장소의 <code>artisan/<span id="folderName">브랜드폴더</span>/</code> 폴더를 만들고 받은 파일을 <code>index.html</code>로 올리세요. (<code>artisan/config.js</code> 는 이미 올려져 있어야 해요)</li>
       <li><b>접속 주소</b><br><span class="mono" id="appLink">…</span><br><span class="hint">또는 파일 없이 바로: <span class="mono" id="appLink2"></span></span></li>
     </ol>
@@ -231,19 +250,22 @@ function delBrand(i){
 }
 
 // ── 편집 ──
-function newBrand(){BR={brandId:'',name:'',branches:[''],vendors:[{id:'',name:'',group:'',active:true}],discounts:defaultDiscs(),logo:null,logoChanged:false};openEdit();}
+function newBrand(){BR={brandId:'',name:'',branches:[''],vendors:[{id:'',name:'',group:'',active:true}],discounts:defaultDiscs(),sales:defaultSalesItems(),others:[],posScan:false,theme:'dark',logo:null,logoChanged:false};openEdit();}
+function defaultSalesItems(){return [['card','카드매출'],['cash','현금매출'],['gift','상품권매출']].map(function(x){return {id:x[0],name:x[1],active:true};});}
 function defaultDiscs(){return [['discIpju','입주사할인'],['discService','고객서비스제공'],['discBlogger','블로거서비스'],['discEtc','기타할인']].map(function(x){return {id:x[0],name:x[1],active:true};});}
 function editBrand(i){
   busy(true);api('getBrand',{brandId:BRANDS[i].brandId}).then(function(r){
     busy(false);BR=r.brand;BR.logoChanged=false;
     if(!BR.branches.length)BR.branches=[''];
     if(!BR.discounts||!BR.discounts.length)BR.discounts=defaultDiscs();
+    if(!BR.sales||!BR.sales.length)BR.sales=defaultSalesItems();
+    if(!BR.others)BR.others=[];
     openEdit();
   }).catch(function(e){busy(false);toast(e.message);});
 }
 function openEdit(){
   $('bName').value=BR.name;$('crumbName').textContent=BR.name||'새 브랜드';
-  renderLogo();renderBranches();renderVendors();renderDiscs();show('vEdit');
+  renderLogo();renderBranches();renderVendors();renderSales();renderDiscs();renderOthers();$('posScanChk').checked=!!BR.posScan;$('themeSel').value=BR.theme==='light'?'light':'dark';$('iconBg').value=BR.theme==='light'?'#ffffff':'#000000';show('vEdit');
 }
 function renderLogo(){$('logoBox').innerHTML=BR.logo?'<img src="'+BR.logo+'">':'로고 없음';}
 function pickLogo(inp){
@@ -313,12 +335,40 @@ function delDisc(i){
 }
 function moveD(i,dir){var j=i+dir;if(j<0||j>=BR.discounts.length)return;var t=BR.discounts[i];BR.discounts[i]=BR.discounts[j];BR.discounts[j]=t;renderDiscs();}
 
+// 매출(결제수단) / 기타 항목 편집 — 할인 항목과 같은 방식
+function listRows(arr,name,ph,render){
+  return arr.map(function(d,i){
+    var off=d.active===false;
+    return '<div class="list-row '+(off?'hide-row':'')+'">'
+      +'<input type="text" value="'+esc(d.name)+'" placeholder="'+ph+'" oninput="BR.'+name+'['+i+'].name=this.value" '+(off?'readonly':'')+'>'
+      +'<button class="ib" onclick="moveList(\''+name+'\','+i+',-1)">▲</button><button class="ib" onclick="moveList(\''+name+'\','+i+',1)">▼</button>'
+      +(off?'<button class="ib" title="다시 사용" onclick="BR.'+name+'['+i+'].active=true;'+render+'()">↺</button>':'<button class="ib del" onclick="delList(\''+name+'\','+i+')">✕</button>')
+      +'</div>';
+  }).join('');
+}
+function renderSales(){$('saleRows').innerHTML=listRows(BR.sales,'sales','결제수단 이름 (예: 간편결제)','renderSales');}
+function renderOthers(){$('othRows').innerHTML=listRows(BR.others,'others','항목 이름 (예: 선결제 충전)','renderOthers')||'<div class="hint" style="margin:0">추가한 항목이 없어요.</div>';}
+function addSale(){BR.sales.push({id:'',name:'',active:true});renderSales();}
+function addOther(){BR.others.push({id:'',name:'',active:true});renderOthers();}
+function renderList(name){if(name==='sales')renderSales();else renderOthers();}
+function delList(name,i){
+  var d=BR[name][i];
+  if(name==='sales'&&BR.sales.filter(function(x,j){return j!==i&&x.active!==false;}).length<1){toast('매출 항목은 최소 1개는 사용해야 해요.');return;}
+  if(d.id){d.active=false;toast('숨김 처리됐어요. 과거 기록은 보존돼요.');}
+  else BR[name].splice(i,1);
+  renderList(name);
+}
+function moveList(name,i,dir){var a=BR[name],j=i+dir;if(j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t;renderList(name);}
+
 function currentPayload(){
   syncName();
   var p={brandId:BR.brandId||'',name:BR.name,
     branches:BR.branches.map(function(x){return x.trim();}).filter(Boolean),
     vendors:BR.vendors.filter(function(v){return v.name.trim();}),
-    discounts:BR.discounts.filter(function(d){return d.name.trim();})};
+    discounts:BR.discounts.filter(function(d){return d.name.trim();}),
+    sales:BR.sales.filter(function(d){return d.name.trim();}),
+    others:BR.others.filter(function(d){return d.name.trim();}),
+    posScan:!!BR.posScan,theme:BR.theme==='light'?'light':'dark'};
   if(BR.logoChanged)p.logo=BR.logo||'';
   return p;
 }
@@ -333,6 +383,7 @@ function confirmBrand(){
     var named=BR.vendors.filter(function(v){return v.name.trim();});
     BR.vendors=r.vendors.map(function(v){return v;});
     BR.discounts=(r.discounts||BR.discounts).map(function(d){return d;});
+    BR.sales=r.sales||BR.sales;BR.others=r.others||BR.others;if(r.posScan!==undefined)BR.posScan=r.posScan;if(r.theme)BR.theme=r.theme;
     BR.name=p.name;BR.branches=p.branches;
     busy(false);openPreview();
   }).catch(function(e){busy(false);toast(e.message);});
@@ -345,7 +396,7 @@ function openPreview(){
   $('frame').src='../app/index.html?preview=1&t='+Date.now();
 }
 function previewConfig(){
-  return {name:BR.name,branches:BR.branches,logo:BR.logo||'',vendors:BR.vendors,discounts:BR.discounts,version:0};
+  return {name:BR.name,branches:BR.branches,logo:BR.logo||'',vendors:BR.vendors,discounts:BR.discounts,sales:BR.sales,others:BR.others,posScan:!!BR.posScan,theme:BR.theme==='light'?'light':'dark',version:0};
 }
 window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='previewReady'&&BR){
@@ -401,7 +452,7 @@ function downloadPack(){
   if(!BR.brandId){toast('먼저 저장·적용해 주세요.');return;}
   if(!BR.logo){toast('이 브랜드에 로고가 없어요. ①번 로고 칸에서 로고 이미지를 올리고 저장한 뒤 다시 받아주세요.');return;}
   busy(true);
-  var bg=($('iconBg')&&$('iconBg').value)||'#000000';
+  var bg=($('iconBg')&&$('iconBg').value)||(BR&&BR.theme==='light'?'#ffffff':'#000000');
   var folder=folderOf(BR),logo=BR.logo||'',nm=BR.name||'매출일보';
   fetch('../app/index.html').then(function(r){return r.text();}).then(function(t){
     var CJ='<script src="../config.js"><\/script>';
@@ -428,6 +479,7 @@ function downloadIndex(){
   busy(true);
   fetch('../app/index.html').then(function(r){return r.text();}).then(function(t){
     var CJ='<script src="../config.js"><\/script>';t=t.replace(CJ,CJ+'\n<script>window.BRAND_ID='+JSON.stringify(BR.brandId)+';<\/script>');
+    t=t.replace('</head>','<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" type="image/png" href="icon-192.png">\n</head>');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='index.html';a.click();
     busy(false);toast('index.html 을 받았어요.');
   }).catch(function(){busy(false);toast('파일을 가져오지 못했어요. 아래 "파일 없이 바로" 주소를 쓰세요.');});
