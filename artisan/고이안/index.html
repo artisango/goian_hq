@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#112044">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="고이안">
+<meta name="apple-mobile-web-app-title" content="매출일보">
 <meta name="mobile-web-app-capable" content="yes">
 <title>매출일보</title>
 <script src="../config.js"></script>
@@ -346,6 +346,18 @@ textarea{resize:vertical;min-height:70px}
 .preview-banner{background:#112044}
 .scan-btn{display:block;width:100%;padding:11px;margin:0 0 14px;background:#fff;color:var(--accent);border:1.5px dashed var(--accent);border-radius:var(--radius);font-family:var(--font-sans);font-size:.88rem;font-weight:500;cursor:pointer}
 .scan-btn:active{background:#eef1f7}
+.help-btn{margin-top:10px;margin-left:6px;padding:6px 16px;background:transparent;color:#fff;border:1px solid #a58057;border-radius:20px;font-family:var(--font-sans);font-size:.78rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.help-modal{display:none;position:fixed;inset:0;background:rgba(17,32,68,.55);z-index:1000;align-items:flex-end;justify-content:center}
+.help-modal.show{display:flex}
+.help-sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:18px 16px calc(18px + var(--sab))}
+.help-sheet h3{font-family:var(--font-serif);font-size:1rem;color:var(--accent);margin-bottom:4px}
+.help-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.help-chip{padding:6px 12px;border:1px solid #cfd3dc;border-radius:16px;font-size:.76rem;background:#fff;cursor:pointer}
+.help-chip.on{background:#112044;color:#fff;border-color:#112044}
+.help-ans{background:#f6f4ef;border-radius:10px;padding:12px;font-size:.84rem;line-height:1.7;white-space:pre-wrap;margin:8px 0}
+.help-diag{font-size:.74rem;line-height:1.7;color:var(--muted);margin:6px 0}
+.help-sheet textarea{width:100%;min-height:84px;padding:10px;border:1px solid #cfd3dc;border-radius:10px;font-family:inherit;font-size:.9rem}
+.loading-help{margin-top:6px;padding:8px 18px;background:#112044;color:#fff;border:none;border-radius:20px;font-size:.8rem;display:none;cursor:pointer}
 .scan-modal{display:none;position:fixed;inset:0;background:rgba(17,32,68,.55);z-index:450;align-items:flex-end;justify-content:center}
 .scan-modal.show{display:flex}
 .scan-sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:18px 16px calc(18px + var(--sab))}
@@ -364,15 +376,13 @@ textarea{resize:vertical;min-height:70px}
 .hidden{display:none !important}
 .mt-8{margin-top:8px}.mt-12{margin-top:12px}
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
 </head>
 <body>
 
 <div class="preview-banner hidden" id="previewBanner">👀 시안 미리보기 — 실제로 저장되지 않아요. 눌러보며 확인하세요.</div>
 <div class="offline-bar" id="offlineBar">📡 오프라인 상태입니다.</div>
-<div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text" id="loadingText">잠시만 기다려 주세요…</div></div>
+<div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text" id="loadingText">잠시만 기다려 주세요…</div><button class="loading-help" id="loadingHelp" onclick="openHelp(true)">오래 걸리나요? 🛟 문제 해결</button></div>
+<div class="help-modal" id="helpModal"><div class="help-sheet" id="helpSheet"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="scanFile" accept="image/*" multiple class="hidden" onchange="onScanFiles(this)">
 <div class="scan-modal" id="scanModal"><div class="scan-sheet" id="scanSheet"></div></div>
@@ -417,7 +427,7 @@ textarea{resize:vertical;min-height:70px}
   <img id="brandLogo" class="brand-logo hidden" alt="">
   <h1 id="brandTitle">매출일보</h1>
   <div class="subtitle" id="brandSub">일일 매출일보</div>
-  <button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button>
+  <div><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button></div>
 </header>
 
 <!-- 스텝 인디케이터 -->
@@ -1389,8 +1399,7 @@ function onScanFiles(inp){
 }
 function scanPost(body){
   if(PREVIEW)return mockAPI('scanDocument',{kind:body.kind});
-  body.token=P.API_TOKEN;body.brandId=BRAND_ID;
-  return fetch(P.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json();});
+  return apiPost(body,90000).then(function(res){if(res&&res.success===false)logErr('scan',res.error);return res;},function(e){logErr('scan',e.message);throw e;});
 }
 function closeScan(){document.getElementById('scanModal').classList.remove('show');}
 function openSheet(html){document.getElementById('scanSheet').innerHTML=html;document.getElementById('scanModal').classList.add('show');}
@@ -1525,7 +1534,96 @@ function callAPI(action,params){
   url.searchParams.set('token',P.API_TOKEN);
   url.searchParams.set('brandId',JSON.stringify(BRAND_ID));
   Object.keys(params).forEach(function(k){url.searchParams.set(k,JSON.stringify(params[k]));});
-  return fetch(url.toString()).then(function(r){return r.json();});
+  return withTimeout(fetch(url.toString()),60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
+}
+// ── 오류 수집 · 문제 해결 ─────────────────────────────────
+var APP_VER='2026-12-04-v11';
+var ERRLOG=[];
+function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
+window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
+window.addEventListener('unhandledrejection',function(e){logErr('promise',e.reason&&e.reason.message?e.reason.message:e.reason);});
+function withTimeout(p,ms,what){
+  return new Promise(function(resolve,reject){
+    var t=setTimeout(function(){reject(new Error('응답이 너무 오래 걸려요('+Math.round(ms/1000)+'초). 저장 요청이었다면 [내 기록]에서 저장 여부를 먼저 확인해 주세요.'));},ms);
+    p.then(function(v){clearTimeout(t);resolve(v);},function(e){clearTimeout(t);reject(e);});
+  });
+}
+function apiPost(body,ms){
+  if(PREVIEW)return mockAPI(body.action,body);
+  body.token=P.API_TOKEN;body.brandId=BRAND_ID;
+  return withTimeout(fetch(P.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}),ms||60000,body.action).then(function(r){return r.json();});
+}
+var helpState={symptom:'',answer:'',diag:null};
+function curStep(){var n='?';['step1','step2','step3'].forEach(function(id,i){var e=document.getElementById(id);if(e&&!e.classList.contains('hidden'))n=String(i+1);});return n+'단계';}
+function runDiag(){
+  var d={appVer:APP_VER,online:navigator.onLine,ua:navigator.userAgent,step:curStep(),errors:ERRLOG.slice(-12),pingMs:null};
+  var t0=Date.now();
+  return apiPost({action:'ping'},10000).then(function(r){d.pingMs=Date.now()-t0;d.serverVer=r&&r.version;d.aiKey=r&&r.aiKey;d.brandOk=r&&r.brandOk;return d;},function(e){d.pingErr=e.message;return d;});
+}
+function diagHtml(d){
+  function row(ok,txt){return (ok?'✅ ':'❌ ')+txt;}
+  return '<div class="help-diag">'+[
+    row(d.online,'인터넷 '+(d.online?'연결됨':'연결 안 됨')),
+    row(d.pingMs!=null,'서버 응답 '+(d.pingMs!=null?d.pingMs+'ms':'없음')),
+    d.pingMs!=null?row(d.aiKey!==false,'사진 인식(AI) '+(d.aiKey!==false?'설정됨':'키 미설정 → 관리자 확인 필요')):'',
+    '앱 버전 '+esc(d.appVer)+(d.serverVer?' · 서버 '+esc(d.serverVer):'')
+  ].filter(Boolean).join('<br>')+'</div>';
+}
+function openHelp(fromLoading){
+  helpState={symptom:'',answer:'',diag:null};
+  var chips=['사진 인식이 안 돼요','제출하면 계속 로딩돼요','금액·화면이 이상해요','앱이 안 열려요'];
+  document.getElementById('helpSheet').innerHTML='<h3>🛟 문제 해결</h3><div class="scan-sub">어떤 문제가 있는지 적어주시면 AI가 해결 방법을 알려드려요. 그래도 안 되면 관리자에게 바로 보낼 수 있어요.'+(fromLoading?'<br>※ 저장 중에 멈췄다면 제출 버튼을 다시 누르기 전에 <b>[내 기록]</b>에서 저장됐는지 먼저 확인하세요.':'')+'</div>'
+   +'<div class="help-chips">'+chips.map(function(c,i){return '<span class="help-chip" onclick="pickChip('+i+')" data-c="'+esc(c)+'">'+esc(c)+'</span>';}).join('')+'</div>'
+   +'<textarea id="helpText" maxlength="400" placeholder="예) 명세표 사진을 찍었는데 인식 중에서 멈춰요"></textarea>'
+   +'<div class="btn-row" style="margin-top:10px"><button class="btn btn-secondary" onclick="closeHelp()">닫기</button><button class="btn btn-submit" onclick="askHelp()">AI에게 물어보기</button></div>';
+  document.getElementById('helpModal').classList.add('show');
+}
+function closeHelp(){document.getElementById('helpModal').classList.remove('show');}
+function pickChip(i){var el=document.querySelectorAll('.help-chip')[i];document.getElementById('helpText').value=el.getAttribute('data-c');}
+function helpReportText(){
+  var d=helpState.diag||{};
+  return '[매출일보 문제] '+(CFG?CFG.name:'')+' / '+state.branch+' / '+state.userName+'\n증상: '+helpState.symptom+'\n앱 '+APP_VER+(d.serverVer?' 서버 '+d.serverVer:'')+' / 온라인 '+d.online+' / 서버응답 '+(d.pingMs==null?'없음':d.pingMs+'ms')+(d.errors&&d.errors.length?'\n최근오류: '+d.errors.slice(-3).map(function(e){return e.src+' '+e.msg;}).join(' | '):'');
+}
+function askHelp(){
+  var txt=(document.getElementById('helpText').value||'').trim();
+  if(txt.length<2){showToast('어떤 문제인지 조금만 적어 주세요.');return;}
+  helpState.symptom=txt;
+  document.getElementById('helpSheet').innerHTML='<h3>🛟 문제 해결</h3><div class="scan-sub">점검하고 답을 찾는 중이에요… (최대 30초)</div><div class="spinner" style="margin:18px auto"></div>';
+  runDiag().then(function(d){
+    helpState.diag=d;
+    if(d.pingMs==null)return {success:false,serverDown:true};
+    return apiPost({action:'helpAsk',text:txt,ctx:d},45000).catch(function(e){return {success:false,error:e.message};});
+  }).then(function(res){showHelpResult(res);});
+}
+var HELP_OFFLINE='1) 와이파이/데이터가 켜져 있는지 확인하세요.\n2) 앱(브라우저)을 완전히 닫았다가 다시 열어 보세요.\n3) 1~2분 뒤 다시 시도하세요.\n4) 저장 중 멈췄다면 [내 기록]에서 저장 여부를 먼저 확인하세요.';
+function showHelpResult(res){
+  var d=helpState.diag||{},down=res&&res.serverDown;
+  var ans=res&&res.success?res.answer:(down?'서버에 연결되지 않아요. 아래 방법을 먼저 해보세요.\n'+HELP_OFFLINE:(res&&res.error?res.error+'\n\n':'')+'AI 답변을 받지 못했어요. 아래 기본 방법을 해보세요.\n'+HELP_OFFLINE);
+  helpState.answer=ans;
+  document.getElementById('helpSheet').innerHTML='<h3>🛟 문제 해결</h3>'+diagHtml(d)
+   +'<div class="scan-lab">내가 적은 내용</div><div class="scan-sub" style="margin-bottom:4px">'+esc(helpState.symptom)+'</div>'
+   +'<div class="scan-lab">해결 방법</div><div class="help-ans">'+esc(ans)+'</div>'
+   +'<div class="btn-row" style="margin-top:8px"><button class="btn btn-secondary" onclick="openHelp()">다시 질문</button><button class="btn btn-secondary" onclick="closeHelp()">해결됐어요</button></div>'
+   +(down?'<button class="btn btn-submit" style="margin-top:8px;width:100%" onclick="copyHelp()">증상 복사하기 (카톡으로 관리자에게 보내기)</button>'
+         :'<button class="btn btn-submit" style="margin-top:8px;width:100%" onclick="sendHelp()">관리자에게 보내기</button>');
+}
+function copyHelp(){
+  var t=helpReportText();
+  function done(){showToast('복사했어요. 카톡에 붙여넣어 관리자에게 보내 주세요.');}
+  try{navigator.clipboard.writeText(t).then(done,function(){window.prompt('아래 내용을 복사하세요',t);});}catch(e){window.prompt('아래 내용을 복사하세요',t);}
+}
+function sendHelp(){
+  var d=helpState.diag||{};
+  document.getElementById('helpSheet').innerHTML='<h3>🛟 문제 해결</h3><div class="scan-sub">관리자에게 보내는 중…</div><div class="spinner" style="margin:18px auto"></div>';
+  apiPost({action:'reportIssue',branch:state.branch,userName:state.userName,text:helpState.symptom,aiAnswer:helpState.answer,ctx:d},60000).then(function(res){
+    if(res&&res.success){
+      document.getElementById('helpSheet').innerHTML='<h3>🛟 전달했어요</h3><div class="help-ans">접수번호 '+esc(res.ticket)+'\n관리자에게 전달됐어요. 확인되면 연락드릴게요.'+(res.notified?'':'\n(알림 설정이 없어 시트에만 기록됐어요. 급하면 직접 연락해 주세요.)')+'</div><button class="btn btn-submit" style="width:100%" onclick="closeHelp()">확인</button>';
+    }else{
+      document.getElementById('helpSheet').innerHTML='<h3>🛟 전달하지 못했어요</h3><div class="help-ans">'+esc((res&&res.error)||'알 수 없는 오류')+'</div><button class="btn btn-submit" style="width:100%" onclick="copyHelp()">증상 복사하기 (카톡으로 보내기)</button><button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="closeHelp()">닫기</button>';
+    }
+  }).catch(function(e){
+    document.getElementById('helpSheet').innerHTML='<h3>🛟 전달하지 못했어요</h3><div class="help-ans">'+esc(e.message)+'</div><button class="btn btn-submit" style="width:100%" onclick="copyHelp()">증상 복사하기 (카톡으로 보내기)</button><button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="closeHelp()">닫기</button>';
+  });
 }
 // 시안 미리보기용 가짜 서버 (저장 안 됨, 샘플 누적값을 만들어 보여줌)
 function mockAPI(action,params){
@@ -1552,6 +1650,9 @@ function mockAPI(action,params){
         }
         return resolve({success:true,data:{businessDate:'2026-11-30',totalSales:76000,totalCount:7,discountTotal:8580,netSales:67420,payments:{card:{amount:67420,count:3},cash:{amount:0,count:0},gift:{amount:0,count:0}},discounts:[{label:'일반',amount:8580,count:1}],note:''}});
       }
+      if(action==='ping')return resolve({success:true,version:'preview',aiKey:true,brandOk:true});
+      if(action==='helpAsk')return resolve({success:true,answer:'1) 밝은 곳에서 명세표 전체가 보이게 다시 찍어 보세요.\n2) 앱을 닫았다가 다시 열어 보세요.\n해결이 안 되면 아래 [관리자에게 보내기]를 눌러 주세요.'});
+      if(action==='reportIssue')return resolve({success:true,ticket:'T-PREVIEW',notified:true});
       if(action==='linkAlias')return resolve({success:true,vendorId:params.vendorId,aliases:[params.alias]});
       if(action==='registerVendor')return resolve({success:true,vendor:{id:'vnew'+Date.now(),name:params.name,group:params.group||''}});
       if(action==='getMyRecords'||action==='getHistory')return resolve({success:true,rows:[]});
@@ -1562,8 +1663,10 @@ function mockAPI(action,params){
 
 // ── 유틸 ──────────────────────────────────────────────────
 function fmtWon(n){return '₩'+Number(n||0).toLocaleString('ko-KR')+'원';}
-function showLoading(txt){document.getElementById('loadingText').textContent=txt||'잠시만 기다려 주세요…';document.getElementById('loading').classList.add('show');}
-function hideLoading(){document.getElementById('loading').classList.remove('show');}
+var _loadTimer=null;
+function showLoading(txt){document.getElementById('loadingText').textContent=txt||'잠시만 기다려 주세요…';document.getElementById('loading').classList.add('show');
+  var hb=document.getElementById('loadingHelp');hb.style.display='none';clearTimeout(_loadTimer);_loadTimer=setTimeout(function(){hb.style.display='inline-block';},15000);}
+function hideLoading(){document.getElementById('loading').classList.remove('show');clearTimeout(_loadTimer);document.getElementById('loadingHelp').style.display='none';}
 function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2800);}
 </script>
 </body>
