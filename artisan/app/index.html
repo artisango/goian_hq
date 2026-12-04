@@ -343,6 +343,10 @@ textarea{resize:vertical;min-height:70px}
 .install-btn{background:transparent!important;color:#fff!important;border:1px solid #fff!important}
 .brand-logo{background:none!important;padding:0!important;border-radius:0!important;max-height:54px}
 .preview-banner{background:#112044}
+body.theme-light .app-header{background:#fbf6ec!important;color:#112044!important;border-bottom:3px solid #a58057!important}
+body.theme-light .app-header h1{color:#112044}body.theme-light .app-header .subtitle{color:#6b5d48}
+body.theme-light .help-btn{color:#112044!important}
+body.theme-light .install-btn{color:#112044!important;border:1px solid #112044!important}
 .scan-btn{display:block;width:100%;padding:11px;margin:0 0 14px;background:#fff;color:var(--accent);border:1.5px dashed var(--accent);border-radius:var(--radius);font-family:var(--font-sans);font-size:.88rem;font-weight:500;cursor:pointer}
 .scan-btn:active{background:#eef1f7}
 .help-btn{margin-top:10px;margin-left:6px;padding:6px 16px;background:transparent;color:#fff;border:1px solid #a58057;border-radius:20px;font-family:var(--font-sans);font-size:.78rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -374,6 +378,16 @@ textarea{resize:vertical;min-height:70px}
 .scan-sum{font-size:.8rem;background:#eef1f7;border-radius:var(--radius);padding:8px 10px;margin:8px 0;line-height:1.7}
 .hidden{display:none !important}
 .mt-8{margin-top:8px}.mt-12{margin-top:12px}
+.cap-r{display:flex;align-items:baseline;gap:10px}
+.cap-cnt{font-family:var(--font-sans);font-size:.9rem;font-weight:500;color:var(--muted)}
+.cap-net.oth{background:#e9efe6!important;border:1px dashed #8fa68e;margin-top:4px}
+.cap-net.oth .cv{color:#3a6b3a}
+.cap-net.oth-first{margin-top:10px}
+#capture-card.d6 .cap-net.oth{padding:3px 12px;margin-top:2px}
+.oth-badge,.tag{display:inline-block;font-size:.7rem;font-weight:500;color:#3a6b3a;border:1px solid #8fa68e;border-radius:10px;padding:0 7px;margin-left:6px;background:#f6f9f4;vertical-align:middle;line-height:1.5}
+.tag.blue{color:#2c4a6e;border-color:#9fb0cc;background:#f3f6fb}
+.tag.gold{color:#8a6a1f;border-color:#d1b46a;background:#fbf5e4}
+.disc-total-row.oth{background:#e9efe6;border-radius:4px;padding:4px 8px;color:#3a6b3a;font-weight:700}
 /* 베이지 톤 (눈 피로 완화) */
 :root{--bg:#f2ece0;--surface:#faf6ee;--border:#ddd2bd}
 input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff-row select,.history-item,.im-tab,.scan-btn,.scan-row select,.scan-row input,.help-chip,.help-sheet textarea{background:#fffdf8}
@@ -476,27 +490,18 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
   <div class="card">
     <div class="card-header">📈 매출 현황</div>
     <div class="card-body">
+      <button type="button" class="scan-btn" id="posScanBtn" style="display:none" onclick="openScan('sales')">📷 매출 마감 명세표(POS) 사진으로 입력</button>
       <div class="sub-title">💳 결제 매출 (결제수단별)</div>
-      <div class="vendor-grid">
-        <div class="form-group"><label>카드매출 금액</label><div class="unit-wrap"><input type="number" id="cardAmt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>
-        <div class="form-group"><label>카드매출 건수</label><div class="unit-wrap"><input type="number" id="cardCnt" placeholder="0" inputmode="numeric"><span class="unit">건</span></div></div>
-      </div>
-      <div class="vendor-grid">
-        <div class="form-group"><label>현금매출 금액</label><div class="unit-wrap"><input type="number" id="cashAmt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>
-        <div class="form-group"><label>현금매출 건수</label><div class="unit-wrap"><input type="number" id="cashCnt" placeholder="0" inputmode="numeric"><span class="unit">건</span></div></div>
-      </div>
-      <div class="vendor-grid">
-        <div class="form-group"><label>상품권매출 금액</label><div class="unit-wrap"><input type="number" id="giftAmt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>
-        <div class="form-group"><label>상품권매출 건수</label><div class="unit-wrap"><input type="number" id="giftCnt" placeholder="0" inputmode="numeric"><span class="unit">건</span></div></div>
-      </div>
+      <div id="salesGrid"></div>
       <input type="hidden" id="totalSales">
       <div class="disc-total-row"><span>결제 합계 (카드+현금+상품권)</span><span id="totalSalesDisplay">0원</span></div>
       <div class="sub-title">🏷 할인 내역</div>
       <div id="discGrid"></div>
       <div class="disc-total-row"><span>할인 합계</span><span id="discTotalDisplay">0원</span></div>
-      <div class="disc-total-row" style="font-weight:700"><span>총매출 (결제 + 할인)</span><span id="grossSalesDisplay">0원</span></div>
+      <div id="othBlock" style="display:none"><div class="sub-title">📌 기타 <span class="tag">매출 제외</span></div><div id="othGrid"></div></div>
+      <div class="disc-total-row" style="font-weight:700"><span>총매출 <span class="tag gold">결제 + 할인</span> <small id="grossCntDisplay" style="font-weight:500;color:var(--muted)"></small></span><span id="grossSalesDisplay">0원</span></div>
       <div class="net-sales-display">
-        <span>순매출 (= 결제 합계)</span>
+        <span>순매출 <span class="tag gold">= 결제 합계</span></span>
         <span class="value" id="netSalesDisplay">0원</span>
       </div>
     </div>
@@ -526,11 +531,12 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
   <div class="card mt-12">
     <div class="card-header">📈 당일 매출 현황</div>
     <div class="card-body">
-      <div class="check-row"><span class="check-label">총매출</span><span class="check-value accent" id="chk-totalSales">—</span></div>
+      <div class="check-row"><span class="check-label">총매출 <span class="tag gold">결제 + 할인</span> <small id="chk-grossCnt" style="font-weight:400;color:var(--muted)"></small></span><span class="check-value accent" id="chk-totalSales">—</span></div>
       <div id="chk-salesDetail" style="font-size:.74rem;color:var(--muted);padding:4px 0 6px;line-height:1.7"></div>
       <div class="check-row"><span class="check-label">할인액</span><span class="check-value" id="chk-discount">—</span></div>
       <div id="chk-discDetail" style="font-size:.72rem;color:var(--muted);padding:4px 0 6px;line-height:1.7"></div>
-      <div class="check-row"><span class="check-label">순매출</span><span class="check-value" id="chk-netSales">—</span></div>
+      <div class="check-row"><span class="check-label">순매출 <span class="tag gold">= 결제 합계</span></span><span class="check-value" id="chk-netSales">—</span></div>
+      <div id="chk-othDetail" style="margin-top:8px"></div>
     </div>
   </div>
 
@@ -598,10 +604,11 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
             <div class="cap-line tot"><span>합계</span><span class="cv" id="cap-discount">—</span></div>
           </div>
         </div>
-        <div class="cap-net"><span>총매출 <small>(결제 + 할인)</small></span><span class="cv" id="cap-grossSales">—</span></div>
-        <div class="cap-net cap-net2"><span>순매출 <small>(= 결제 합계)</small></span><span class="cv" id="cap-netSales">—</span></div>
+        <div class="cap-net"><span>총매출 <span class="tag gold">결제 + 할인</span></span><span class="cap-r"><span class="cap-cnt" id="cap-grossCnt"></span><span class="cv" id="cap-grossSales">—</span></span></div>
+        <div class="cap-net cap-net2"><span>순매출 <span class="tag gold">= 결제 합계</span></span><span class="cv" id="cap-netSales">—</span></div>
+        <div id="capOth"></div>
 
-        <div class="cap-sec">■ 발주금액 <small>(당일 / 당월 누적)</small></div>
+        <div class="cap-sec">■ 발주금액 <span class="tag gold">당일 / 당월 누적</span></div>
         <div id="capOrderWrap"></div>
 
         <div class="cap-sec">■ 당월 누적 매출 현황</div>
@@ -653,8 +660,11 @@ var CFG=null;
 var GROUPS=[];
 var VENDOR_KEYS=[];
 var FIXED_BRANCH='';
-const SALES = [['카드매출','card'],['현금매출','cash'],['상품권매출','gift']];
-const SALES_IDS = [].concat.apply([],SALES.map(function(x){return [x[1]+'Amt',x[1]+'Cnt'];}));
+var DEFAULT_SALES=[{id:'card',name:'카드매출'},{id:'cash',name:'현금매출'},{id:'gift',name:'상품권매출'}];
+var SALES = DEFAULT_SALES.map(function(d){return [d.name,d.id];});
+var SALES_IDS = [].concat.apply([],SALES.map(function(x){return [x[1]+'Amt',x[1]+'Cnt'];}));
+var OTHERS = [];      // 기타 항목 (선결제 등) [이름,id]
+var OTH_IDS = [];
 // 할인 항목은 브랜드마다 편집기에서 설정 (항목마다 금액 + 건수). 기본값은 아래 4종
 var DEFAULT_DISCOUNTS=[{id:'discIpju',name:'입주사할인'},{id:'discService',name:'고객서비스제공'},{id:'discBlogger',name:'블로거서비스'},{id:'discEtc',name:'기타할인'}];
 var DISCOUNTS = DEFAULT_DISCOUNTS.map(function(d){return [d.name,d.id];});
@@ -738,6 +748,7 @@ function applyConfig(cfg){
   document.getElementById('brandTitle').textContent=cfg.name;
   document.getElementById('brandSub').textContent='일일 매출일보';
   var am=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(am)am.content=cfg.name;
+  document.body.classList.toggle('theme-light',cfg.theme==='light');
   if(cfg.logo){
     var lg=document.getElementById('brandLogo');lg.src=cfg.logo;lg.classList.remove('hidden');
     var cl=document.getElementById('capLogo');cl.src=cfg.logo;cl.classList.remove('hidden');
@@ -757,6 +768,25 @@ function applyConfig(cfg){
   bg.innerHTML=(cfg.branches||[]).map(function(b){return '<button class="branch-btn" type="button">'+esc(b)+'</button>';}).join('');
   bg.querySelectorAll('.branch-btn').forEach(function(btn){btn.onclick=function(){selectBranch(btn,btn.textContent);};});
   if((cfg.branches||[]).length===1){FIXED_BRANCH=cfg.branches[0];applyFixedBranch();}
+  document.getElementById('posScanBtn').style.display=cfg.posScan?'block':'none';
+  // 매출(결제수단) 입력 (금액 + 건수) — 브랜드 설정의 매출 항목
+  var sl=(cfg.sales&&cfg.sales.length?cfg.sales:DEFAULT_SALES).filter(function(d){return d.active!==false;});
+  SALES=sl.map(function(d){return [d.name,d.id];});
+  SALES_IDS=[].concat.apply([],SALES.map(function(x){return [x[1]+'Amt',x[1]+'Cnt'];}));
+  document.getElementById('salesGrid').innerHTML=SALES.map(function(x){
+    return '<div class="vendor-grid">'
+      +'<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Amt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
+      +'<div class="form-group"><label>'+esc(x[0])+' 건수</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Cnt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">건</span></div></div>'
+      +'</div>';
+  }).join('');
+  // 기타 항목 (선결제 충전/사용 등 — 금액만, 매출 합계 제외)
+  var ol=(cfg.others||[]).filter(function(d){return d.active!==false;});
+  OTHERS=ol.map(function(d){return [d.name,d.id];});
+  OTH_IDS=OTHERS.map(function(x){return x[1];});
+  document.getElementById('othBlock').style.display=OTHERS.length?'block':'none';
+  document.getElementById('othGrid').innerHTML=OTHERS.map(function(x){
+    return '<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'" placeholder="0" inputmode="numeric"><span class="unit">원</span></div></div>';
+  }).join('');
   // 할인 입력 (금액 + 건수) — 브랜드 설정의 할인 항목
   var dl=(cfg.discounts&&cfg.discounts.length?cfg.discounts:DEFAULT_DISCOUNTS).filter(function(d){return d.active!==false;});
   DISCOUNTS=dl.map(function(d){return [d.name,d.id];});
@@ -764,7 +794,7 @@ function applyConfig(cfg){
   document.getElementById('discGrid').innerHTML=DISCOUNTS.map(function(x){
     return '<div class="vendor-grid">'
       +'<div class="form-group"><label>'+x[0]+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
-      +'<div class="form-group"><label>'+x[0]+' 건수</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Cnt" placeholder="0" inputmode="numeric"><span class="unit">건</span></div></div>'
+      +'<div class="form-group"><label>'+x[0]+' 건수</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Cnt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">건</span></div></div>'
       +'</div>';
   }).join('');
   renderVendorInputs();
@@ -806,6 +836,8 @@ function calcNetSales(){
   var d=DISCOUNTS.reduce(function(a,x){return a+(Number(document.getElementById(x[1]).value)||0);},0);
   document.getElementById('discTotalDisplay').textContent=fmtWon(d);
   document.getElementById('grossSalesDisplay').textContent=fmtWon(t+d);
+  var gc=SALES.reduce(function(a,x){var e=document.getElementById(x[1]+'Cnt');return a+(e?Number(e.value)||0:0);},0)+DISCOUNTS.reduce(function(a,x){var e=document.getElementById(x[1]+'Cnt');return a+(e?Number(e.value)||0:0);},0);
+  document.getElementById('grossCntDisplay').textContent=gc?'· '+gc+'건':'';
   document.getElementById('netSalesDisplay').textContent=fmtWon(t);
 }
 
@@ -836,6 +868,7 @@ function submitStep1(){
   };
   Object.keys(disc).forEach(function(k){state.todayData[k]=disc[k];});
   SALES_IDS.forEach(function(k){state.todayData[k]=Number(document.getElementById(k).value)||0;});
+  OTHERS.forEach(function(x){state.todayData[x[1]]=Number(document.getElementById(x[1]).value)||0;});
   state.todayData.vendors={};
   VENDOR_KEYS.forEach(function(k){var v=Number(document.getElementById('vd_'+k).value)||0;state.todayData[k]=v;state.todayData.vendors[k]=v;});
 
@@ -893,14 +926,16 @@ function renderStep2(){
 
   // 당일 매출
   document.getElementById('chk-totalSales').textContent=fmtWon(d.totalSales);
+  document.getElementById('chk-grossCnt').textContent='· '+(SALES.reduce(function(a,x){return a+(Number(d[x[1]+'Cnt'])||0);},0)+DISCOUNTS.reduce(function(a,x){return a+(Number(d[x[1]+'Cnt'])||0);},0))+'건';
   document.getElementById('chk-discount').textContent=fmtWon(d.discount);
   document.getElementById('chk-netSales').textContent=fmtWon(d.netSales);
 
-  var sd=SALES.map(function(x){return x[0]+' '+(Number(d[x[1]+'Amt'])||0).toLocaleString()+'원('+(Number(d[x[1]+'Cnt'])||0)+'건)';}).join('<br>');
+  var sd=SALES.map(function(x){return esc(x[0])+' '+(Number(d[x[1]+'Amt'])||0).toLocaleString()+'원('+(Number(d[x[1]+'Cnt'])||0)+'건)';}).join('<br>');
   document.getElementById('chk-salesDetail').innerHTML=sd;
   var dd=DISCOUNTS.filter(function(x){return Number(d[x[1]])>0||Number(d[x[1]+'Cnt'])>0;}).map(function(x){return x[0]+' '+Number(d[x[1]]).toLocaleString()+'원('+(Number(d[x[1]+'Cnt'])||0)+'건)';}).join(' · ');
   document.getElementById('chk-discDetail').textContent=dd;
   document.getElementById('chk-discDetail').style.display=dd?'block':'none';
+  document.getElementById('chk-othDetail').innerHTML=OTHERS.map(function(x){return '<div class="disc-total-row oth"><span>📌 '+esc(x[0])+' <span class="tag">매출 제외</span></span><span>'+fmtWon(Number(d[x[1]])||0)+'</span></div>';}).join('');
 
   // 당일 업체별 발주 (그룹별)
   var vEl=document.getElementById('chk-vendors');
@@ -944,7 +979,7 @@ function renderStep3(){
 
   // ■ 매출
   document.getElementById('cap-salesRows').innerHTML=SALES.map(function(x){
-    return '<div class="cap-line"><span>'+x[0]+'</span><span><span class="cv">'+fmtWon(d[x[1]+'Amt'])+'</span><span class="cnt">'+(Number(d[x[1]+'Cnt'])||0)+'건</span></span></div>';
+    return '<div class="cap-line"><span>'+esc(x[0])+'</span><span><span class="cv">'+fmtWon(d[x[1]+'Amt'])+'</span><span class="cnt">'+(Number(d[x[1]+'Cnt'])||0)+'건</span></span></div>';
   }).join('');
   document.getElementById('cap-totalSales').textContent=fmtWon(d.netSales);
   // 할인 항목이 많은 브랜드는 그날 사용한 항목만 이미지에 표시 (카드 높이 유지)
@@ -956,6 +991,14 @@ function renderStep3(){
   CAP_WIDE=dRows.length>4;   // 할인 항목이 많으면 매출·할인을 위아래로 배치해 빈 여백을 없앤다
   document.getElementById('cap-grossSales').textContent=fmtWon(d.totalSales);
   document.getElementById('cap-netSales').textContent=fmtWon(d.netSales);
+  // 총매출 건수 = 결제 건수 + 할인 건수
+  var grossCnt=SALES.reduce(function(a,x){return a+(Number(d[x[1]+'Cnt'])||0);},0)+DISCOUNTS.reduce(function(a,x){return a+(Number(d[x[1]+'Cnt'])||0);},0);
+  document.getElementById('cap-grossCnt').textContent=grossCnt+'건';
+  // 기타(선결제 등): 총·순매출과 같은 배치, 색을 달리해 매출과 무관함을 표시
+  var capOd=OTHERS.length<=3?OTHERS:OTHERS.filter(function(x){return Number(d[x[1]])>0;});
+  document.getElementById('capOth').innerHTML=capOd.map(function(x,i){
+    return '<div class="cap-net oth'+(i===0?' oth-first':'')+'"><span>'+esc(x[0])+' <span class="oth-badge">매출 제외</span></span><span class="cv">'+fmtWon(d[x[1]])+'</span></div>';
+  }).join('');
 
   // ■ 발주금액 (당일 / 당월 누적) — 업체별 세로 배열
   var salesAcc=Number(acc.totalNetSales)||0;   // 원가율 기준 = 순매출(실제 결제 매출)
@@ -1310,6 +1353,7 @@ function startEdit(record) {
 
   // 매출
   SALES_IDS.forEach(function(k){document.getElementById(k).value = record[k] || 0;});
+  OTHERS.forEach(function(x){document.getElementById(x[1]).value = record[x[1]] || 0;});
   document.getElementById('totalSales').value = SALES.reduce(function(a,x){return a+(Number(record[x[1]+'Amt'])||0);},0)||0;
   var hasDetail = DISCOUNTS.some(function(x){return Number(record[x[1]])>0;});
   DISCOUNTS.forEach(function(x){document.getElementById(x[1]).value = record[x[1]] || 0;document.getElementById(x[1]+'Cnt').value = record[x[1]+'Cnt'] || 0;});
@@ -1354,7 +1398,7 @@ function goStep(n){
 // ── 리셋 ──────────────────────────────────────────────────
 function resetApp(){
   state={recordId:null,branch:'',userName:'',entryDate:'',accumulated:null,todayData:null,touchTimer:null};
-  ['totalSales','userName'].concat(SALES_IDS,DISC_IDS,VENDOR_KEYS.map(function(k){return 'vd_'+k;})).forEach(function(id){document.getElementById(id).value='';});
+  ['totalSales','userName'].concat(SALES_IDS,OTH_IDS,DISC_IDS,VENDOR_KEYS.map(function(k){return 'vd_'+k;})).forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('netSalesDisplay').textContent='0원';
   document.getElementById('discTotalDisplay').textContent='0원';
   document.getElementById('totalSalesDisplay').textContent='0원';
@@ -1404,12 +1448,56 @@ function onScanFiles(inp){
     hideLoading();
     if(!res.success){showToast(res.error||'인식에 실패했어요.');return;}
     scanResult=res.data;
-    showPurchaseReview();
+    if(scanKind==='sales')showSalesReview();else showPurchaseReview();
   }).catch(function(e){hideLoading();showToast('오류: '+e.message);});
 }
 function scanPost(body){
   if(PREVIEW)return mockAPI('scanDocument',{kind:body.kind});
   return apiPost(body,90000).then(function(res){if(res&&res.success===false)logErr('scan',res.error);return res;},function(e){logErr('scan',e.message);throw e;});
+}
+// ── POS 영업마감(매출 마감 명세표) 인식 결과 확인 ───────────
+function showSalesReview(){
+  var d=scanResult||{};
+  var pay={},dis={},oth={};
+  (d.payments||[]).forEach(function(r){if(r&&r.id){pay[r.id]=pay[r.id]||{a:0,c:0};pay[r.id].a+=nz(r.amount);pay[r.id].c+=nz(r.count);}});
+  (d.discounts||[]).forEach(function(r){if(r&&r.id){dis[r.id]=dis[r.id]||{a:0,c:0};dis[r.id].a+=nz(r.amount);dis[r.id].c+=nz(r.count);}});
+  (d.others||[]).forEach(function(r){if(r&&r.id){oth[r.id]=(oth[r.id]||0)+nz(r.amount);}});
+  function amtCnt(prefix,id,label,v){return '<div class="scan-grid"><div><div class="scan-lab">'+esc(label)+' 금액</div><input type="number" id="'+prefix+'A_'+id+'" value="'+nz(v&&v.a)+'" inputmode="numeric" oninput="calcScanSum()"></div><div><div class="scan-lab">'+esc(label)+' 건수</div><input type="number" id="'+prefix+'C_'+id+'" value="'+nz(v&&v.c)+'" inputmode="numeric"></div></div>';}
+  var ph=SALES.map(function(x){return amtCnt('scp',x[1],x[0],pay[x[1]]);}).join('');
+  var dh=DISCOUNTS.map(function(x){return amtCnt('scd',x[1],x[0],dis[x[1]]);}).join('');
+  var oh=OTHERS.map(function(x){return '<div class="scan-lab">'+esc(x[0])+' 금액 (매출 제외)</div><input type="number" id="sco_'+x[1]+'" value="'+nz(oth[x[1]])+'" inputmode="numeric">';}).join('');
+  var un=(d.unmatched||[]).map(function(r){return esc(r.label)+' '+nz(r.amount).toLocaleString()+'원'+(nz(r.count)?'('+nz(r.count)+'건)':'');}).join(', ');
+  openSheet('<h3>📷 매출 마감 명세표 인식 결과</h3><div class="scan-sub">명세표에 찍힌 값을 읽은 결과예요. 틀린 곳은 고쳐주세요.</div>'
+    +'<div class="scan-row"><div class="scan-lab">영업일자</div><input type="date" id="sc_date" value="'+esc(d.businessDate||'')+'">'
+    +'<label style="margin:6px 0 0;display:flex;gap:6px;align-items:center;font-size:.78rem"><input type="checkbox" id="sc_useDate" checked style="width:auto"> 기입일을 이 영업일자로 바꾸기</label></div>'
+    +'<div class="scan-row"><div class="sr-top"><b>결제 내역</b></div>'+ph+'</div>'
+    +'<div class="scan-row"><div class="sr-top"><b>할인 내역</b></div>'+dh+'</div>'
+    +(OTHERS.length?'<div class="scan-row"><div class="sr-top"><b>기타 <span class="tag">매출 제외</span></b></div>'+oh+'</div>':'')
+    +(un?'<div class="scan-note">⚠ 어느 칸인지 맞추지 못한 줄: '+un+'<br>필요하면 위 칸에 직접 옮겨 적어주세요.</div>':'')
+    +'<div class="scan-sum" id="scanSum"></div>'
+    +(d.note?'<div class="scan-note">⚠ '+esc(d.note)+'</div>':'')
+    +'<div class="btn-row" style="margin-top:12px"><button class="btn btn-secondary" onclick="closeScan()">취소</button><button class="btn btn-submit" onclick="applySales()">입력칸에 넣기</button></div>');
+  calcScanSum();
+}
+function scanSums(){
+  function g(id){var e=document.getElementById(id);return e?nz(e.value):0;}
+  var p=SALES.reduce(function(a,x){return a+g('scpA_'+x[1]);},0),dc=DISCOUNTS.reduce(function(a,x){return a+g('scdA_'+x[1]);},0);
+  return {pay:p,disc:dc};
+}
+function calcScanSum(){
+  var v=scanSums(),d=scanResult||{};
+  var chk=(d.netSales!=null&&nz(d.netSales)>0&&Math.abs(nz(d.netSales)-v.pay)>1)?'<br><span style="color:#a12a1a">⚠ 명세표의 순매출('+nz(d.netSales).toLocaleString()+'원)과 결제 합계가 달라요. 숫자를 확인해 주세요.</span>':'';
+  document.getElementById('scanSum').innerHTML='결제 합계 '+v.pay.toLocaleString()+'원 + 할인 '+v.disc.toLocaleString()+'원<br>→ <b>총매출 '+(v.pay+v.disc).toLocaleString()+'원</b>, 순매출 '+v.pay.toLocaleString()+'원'+chk;
+}
+function applySales(){
+  function g(id){var e=document.getElementById(id);return e?nz(e.value):0;}
+  function setv(id,val){var e=document.getElementById(id);if(e)e.value=val||'';}
+  SALES.forEach(function(x){setv(x[1]+'Amt',g('scpA_'+x[1]));setv(x[1]+'Cnt',g('scpC_'+x[1]));});
+  DISCOUNTS.forEach(function(x){setv(x[1],g('scdA_'+x[1]));setv(x[1]+'Cnt',g('scdC_'+x[1]));});
+  OTHERS.forEach(function(x){setv(x[1],g('sco_'+x[1]));});
+  var dt=document.getElementById('sc_date').value;
+  if(document.getElementById('sc_useDate').checked&&/^\d{4}-\d{2}-\d{2}$/.test(dt))document.getElementById('entryDate').value=dt;
+  calcNetSales();closeScan();showToast('매출을 채웠어요. 확인 후 작성완료를 눌러주세요.');
 }
 function closeScan(){document.getElementById('scanModal').classList.remove('show');}
 function openSheet(html){document.getElementById('scanSheet').innerHTML=html;document.getElementById('scanModal').classList.add('show');}
@@ -1547,7 +1635,7 @@ function callAPI(action,params){
   return withTimeout(fetch(url.toString()),60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-04-v13';
+var APP_VER='2026-12-04-v18';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
@@ -1650,6 +1738,7 @@ function mockAPI(action,params){
         return resolve({success:true,curYear:new Date().getFullYear(),preYear:new Date().getFullYear()-1,month:new Date().getMonth()+1,day:new Date().getDate(),
           current:{totalSales:14000000,totalOrder:4300000,costRate:'30.7'},previous:{totalSales:12500000,totalOrder:4100000,costRate:'32.8'}});
       }
+      if(action==='scanDocument'&&params.kind==='sales')return resolve({success:true,kind:'sales',data:{businessDate:'2026-12-04',netSales:7394800,payments:[{id:'card',amount:6986800,count:31},{id:SALES[2]?SALES[2][1]:'card',amount:234000,count:3}],discounts:DISCOUNTS[0]?[{id:DISCOUNTS[0][1],amount:70000,count:3}]:[],others:[],unmatched:[],note:''}});
       if(action==='scanDocument'){
         if(params.kind==='purchase'){
           var vs=GROUPS.reduce(function(a,g){return a.concat(g.items);},[]);
