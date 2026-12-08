@@ -220,6 +220,17 @@ textarea{resize:vertical;min-height:70px}
 #capture-card.d1 .cap-otable td{padding:2px 9px;font-size:.88rem}
 #capture-card.d1 .cap-otable th{padding:3px 9px}
 #capture-card.d1 .cap-line{padding:1px 0}
+#capture-card.d8 .cap-o2 .cap-otable td,#capture-card.d8 .cap-o2 .cap-otable tr.kid td{padding:5px 4px;font-size:.95rem;line-height:1.2}
+#capture-card.d8 .cap-o2 .cap-otable td.l{font-size:1rem}
+#capture-card.d8 .cap-o2 .cap-otable th{font-size:.78rem;padding:4px 4px}
+#capture-card.d9 .cap-o2 .cap-otable td,#capture-card.d9 .cap-o2 .cap-otable tr.kid td{padding:3px 4px;font-size:.88rem;line-height:1.2}
+#capture-card.d9 .cap-o2 .cap-otable td.l{font-size:.92rem}
+#capture-card.d9 .cap-o2 .cap-otable th{font-size:.74rem;padding:3px 4px}
+#capture-card.d8 .cap-line,#capture-card.d9 .cap-line{font-size:.8rem;padding:0}
+#capture-card.d8 .cap-sec,#capture-card.d9 .cap-sec{margin:4px 0 2px}
+#capture-card.d8 .cap-net,#capture-card.d9 .cap-net{padding:3px 12px;margin-top:3px}
+#capture-card.d8 .cap-acc canvas,#capture-card.d9 .cap-acc canvas{width:110px!important;height:110px!important}
+#capture-card.d8 .cap-acc .cap-line.big,#capture-card.d9 .cap-acc .cap-line.big{padding:1px 0;font-size:.95rem}
 #capture-card.d2 .cap-otable td{padding:1px 8px;font-size:.82rem}
 #capture-card.d2 .cap-otable .os{display:none}
 #capture-card.d2 .cap-line{padding:1px 0;font-size:.9rem}
@@ -386,6 +397,11 @@ body.theme-light .install-btn{color:#112044!important;border:1px solid #112044!i
 .cap-net.oth{background:#e9efe6!important;border:1px dashed #8fa68e;margin-top:4px}
 .cap-net.oth .cv{color:#3a6b3a}
 .cap-net.oth-first{margin-top:10px}
+#capOth.oth-stack{margin-top:10px;background:#e9efe6;border:1px dashed #8fa68e;padding:4px 12px}
+#capOth.oth-stack .cap-net.oth{margin:0;padding:0;border:0;background:transparent!important;font-size:.82rem;line-height:1.2}
+#capOth.oth-stack .cap-net.oth+.cap-net.oth{border-top:1px dotted #b7c7b5}
+#capOth.oth-stack .cap-net.oth .cv{font-size:1rem;line-height:1.2}
+#capOth.oth-stack .cap-net.oth .oth-badge{font-size:.56rem;padding:0 5px;margin-left:5px;line-height:1.3}
 #capture-card.d6 .cap-net.oth{padding:3px 12px;margin-top:2px}
 .oth-badge,.tag{display:inline-block;font-size:.7rem;font-weight:500;color:#3a6b3a;border:1px solid #8fa68e;border-radius:10px;padding:0 7px;margin-left:6px;background:#f6f9f4;vertical-align:middle;line-height:1.5}
 .tag.blue{color:#2c4a6e;border-color:#9fb0cc;background:#f3f6fb}
@@ -1002,7 +1018,9 @@ function renderStep3(){
   document.getElementById('cap-grossCnt').textContent=grossCnt+'건';
   // 기타(선결제 등): 총·순매출과 같은 배치, 색을 달리해 매출과 무관함을 표시
   var capOd=OTHERS.length<=3?OTHERS:OTHERS.filter(function(x){return Number(d[x[1]])>0;});
-  document.getElementById('capOth').innerHTML=capOd.map(function(x,i){
+  var othEl=document.getElementById('capOth');
+  othEl.classList.toggle('oth-stack',capOd.length>=2);   // 2개 이상이면 한 칸 안에 위아래로 나눠 표시
+  othEl.innerHTML=capOd.map(function(x,i){
     return '<div class="cap-net oth'+(i===0?' oth-first':'')+'"><span>'+esc(x[0])+' <span class="oth-badge">매출 제외</span></span><span class="cv">'+fmtWon(d[x[1]])+'</span></div>';
   }).join('');
 
@@ -1074,9 +1092,9 @@ function drawDonut(acc){
 var CAP_W=640,CAP_WIDE=false;
 // 카드 최대 높이(px, 640px 기준) — 근무자 보고란이 있던 기존 카드 크기. 발주업체가 많으면
 // 발주표 글자·여백을 줄이고, 그래도 넘으면 2단으로 나눠 이 높이를 넘지 않게 맞춘다.
-var CAP_MAX_H=1180;
+var CAP_MAX_H=1070;
 // [밀도단계, 표 단수, 발주 없는 업체 생략 여부] — 글자가 큰 쪽부터 시도해 카드 높이에 맞는 첫 단계를 쓴다
-var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[2,1,1],[2,2,1],[3,2,1],[3,2,0],[4,2,0],[5,2,0],[6,2,0],[7,2,0]];
+var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[8,2,1],[9,2,1],[2,1,1],[2,2,1],[3,2,1],[3,2,0],[4,2,0],[5,2,0],[6,2,0],[7,2,0]];
 function n0(v){return Number(v||0).toLocaleString('ko-KR');}
 function orderTableHtml(rows,cols,compact,hideZero){
   function money(v){return v==null?'-':(compact?n0(v):fmtWon(v));}
@@ -1119,8 +1137,10 @@ function fitCapture(){
   var tt=document.getElementById('capBranch');if(tt){var L=tt.textContent.length;tt.style.fontSize=L>22?'1.05rem':L>16?'1.25rem':'';}
   if(!ORDER_TOT||card.offsetHeight<=0)card.className=CAP_WIDE?'wide':'';
   if(ow&&ORDER_TOT&&card.offsetHeight>0){   // 화면에 보일 때만 높이를 재서 맞춘다
+    var nRows=ORDER_ROWS.reduce(function(a,r){return a+1+((r.kids||[]).length);},0);
     for(var i=0;i<CAP_LEVELS.length;i++){
       var lv=CAP_LEVELS[i];
+      if(lv[1]===1&&nRows>12&&i<CAP_LEVELS.length-1)continue;   // 업체가 많으면 한 줄짜리(긴) 표 대신 좌우 2단 표로
       card.className='d'+lv[0]+(CAP_WIDE?' wide':'');
       ow.innerHTML=orderTableHtml(ORDER_ROWS,lv[1],lv[1]===2,lv[2]);
       if(card.offsetHeight<=CAP_MAX_H)break;
@@ -1648,7 +1668,7 @@ function callAPI(action,params){
   return withTimeout(req,60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-08-v23';
+var APP_VER='2026-12-08-v24';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
