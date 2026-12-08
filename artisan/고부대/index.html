@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#112044">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="고부대">
+<meta name="apple-mobile-web-app-title" content="매출일보">
 <meta name="mobile-web-app-capable" content="yes">
 <title>매출일보</title>
 <script src="../config.js"></script>
@@ -210,11 +210,11 @@ textarea{resize:vertical;min-height:70px}
 .cap-o2 .cap-otable{flex:1;width:50%;font-size:.86rem;table-layout:fixed}
 .cap-o2 .cap-otable th{font-size:.7rem;padding:2px 4px}
 .cap-o2 .cap-otable td{padding:1px 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cap-o2 .cap-otable th:nth-child(1){width:34%}
-.cap-o2 .cap-otable th:nth-child(2),.cap-o2 .cap-otable th:nth-child(3){width:26%}
-.cap-o2 .cap-otable th:nth-child(4){width:14%}
+.cap-o2 .cap-otable th:nth-child(1){width:37%}
+.cap-o2 .cap-otable th:nth-child(2),.cap-o2 .cap-otable th:nth-child(3){width:24.5%}
+.cap-o2 .cap-otable th:nth-child(4){width:14%;white-space:nowrap}
 .cap-o2 .cap-otable td:not(.l){overflow:visible;text-overflow:clip;padding:1px 2px;font-size:.76rem;letter-spacing:-.02em}
-.cap-o2 .cap-otable td.l{font-size:.8rem;letter-spacing:-.03em}
+.cap-o2 .cap-otable td.l{font-size:.8rem;letter-spacing:-.03em;overflow:visible;text-overflow:clip;line-height:1.25}
 .cap-otot{margin-top:3px}
 .cap-skip{font-size:.72rem;color:var(--muted);text-align:right;margin-top:2px}
 #capture-card.d1 .cap-otable td{padding:2px 9px;font-size:.88rem}
@@ -1074,7 +1074,7 @@ function drawDonut(acc){
 var CAP_W=640,CAP_WIDE=false;
 // 카드 최대 높이(px, 640px 기준) — 근무자 보고란이 있던 기존 카드 크기. 발주업체가 많으면
 // 발주표 글자·여백을 줄이고, 그래도 넘으면 2단으로 나눠 이 높이를 넘지 않게 맞춘다.
-var CAP_MAX_H=1070;
+var CAP_MAX_H=1180;
 // [밀도단계, 표 단수, 발주 없는 업체 생략 여부] — 글자가 큰 쪽부터 시도해 카드 높이에 맞는 첫 단계를 쓴다
 var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[2,1,1],[2,2,1],[3,2,1],[3,2,0],[4,2,0],[5,2,0],[6,2,0],[7,2,0]];
 function n0(v){return Number(v||0).toLocaleString('ko-KR');}
@@ -1095,9 +1095,10 @@ function orderTableHtml(rows,cols,compact,hideZero){
   }
   var note=skipped?'<div class="cap-skip">발주 없는 업체 '+skipped+'곳은 생략</div>':'';
   // 묶음(공산 등)은 합계 줄 아래에 소속 업체를 세로로 나열
+  function nm(t){var L=String(t).length,f=L>11?.68:L>9?.78:L>7?.88:1;return f<1?'<span style="font-size:'+f+'em">'+esc(t)+'</span>':esc(t);}
   function trs(r){
-    var h='<tr class="grp"><td class="l">'+esc(r.name)+'</td><td>'+money(r.dv)+'</td><td>'+money(r.av)+'</td><td>'+r.pct+'</td></tr>';
-    (r.kids||[]).forEach(function(k){h+='<tr class="kid"><td class="l">'+esc(k.name)+'</td><td>'+money(k.dv)+'</td><td>'+money(k.av)+'</td><td>'+k.pct+'</td></tr>';});
+    var h='<tr class="grp"><td class="l">'+nm(r.name)+'</td><td>'+money(r.dv)+'</td><td>'+money(r.av)+'</td><td>'+r.pct+'</td></tr>';
+    (r.kids||[]).forEach(function(k){h+='<tr class="kid"><td class="l">'+nm(k.name)+'</td><td>'+money(k.dv)+'</td><td>'+money(k.av)+'</td><td>'+k.pct+'</td></tr>';});
     return h;
   }
   var head='<thead><tr><th class="l">업체</th><th>당일 발주</th><th>당월 누적</th><th>원가율</th></tr></thead>';
@@ -1647,7 +1648,7 @@ function callAPI(action,params){
   return withTimeout(req,60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-04-v21';
+var APP_VER='2026-12-08-v23';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
