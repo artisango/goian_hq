@@ -169,10 +169,18 @@ textarea{resize:vertical;min-height:70px}
 .cap-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .cap-legend b{margin-left:auto;font-family:var(--font-serif);padding-left:6px}
 .capture-note{font-size:.88rem;color:var(--muted);line-height:1.5;margin-top:6px;padding-top:5px;border-top:1px dashed var(--border)}
-#capYoyBody .yoy-table{font-size:.88rem;margin-top:0}
-#capYoyBody .yoy-table th{font-size:.78rem;padding:3px 5px}
-#capYoyBody .yoy-table td{padding:3px 5px;white-space:nowrap;font-size:.88rem}
-#capYoyBody .yoy-table td:first-child{font-size:.85rem}
+.cap-notebox{border:1px solid #c9b88f;border-left:5px solid #a58057;background:#fffbef;border-radius:4px;padding:8px 12px;font-size:.98rem;color:#2a2418;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin-top:4px}
+.cap-sec-yoy{margin-top:8px}
+.draft-status{padding:9px 12px;border-radius:8px;background:#f1ece1;color:#6b5d48;font-size:.88rem;line-height:1.4}
+.draft-status.has{background:#f6e7bd;border:1px solid #d8bd7a;color:#4a3a10;font-weight:600}
+.draft-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.draft-btns .btn{flex:1;min-width:140px;margin:0}
+.draft-btns .btn:disabled{opacity:.45}
+.draft-hint{font-size:.76rem;color:var(--muted);margin-top:8px;line-height:1.5}
+#capYoyBody .yoy-table{font-size:.8rem;margin-top:0}
+#capYoyBody .yoy-table th{font-size:.72rem;padding:1px 5px}
+#capYoyBody .yoy-table td{padding:1px 5px;white-space:nowrap;font-size:.8rem}
+#capYoyBody .yoy-table td:first-child{font-size:.78rem}
 
 /* 전년비교 */
 .yoy-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:4px}
@@ -509,6 +517,18 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
     </div>
   </div>
 
+  <div class="card" id="draftCard">
+    <div class="card-header">💾 임시저장 (오픈 · 마감 공유)</div>
+    <div class="card-body">
+      <div class="draft-status" id="draftStatus">지점과 기입일을 선택하면 임시저장 여부를 확인해요.</div>
+      <div class="draft-btns">
+        <button type="button" class="btn btn-secondary" id="draftLoadBtn" onclick="loadSharedDraft()" disabled>📂 불러오기</button>
+        <button type="button" class="btn btn-secondary" onclick="saveSharedDraft()">💾 임시저장</button>
+      </div>
+      <div class="draft-hint">오전에 입고(발주)만 입력해 임시저장해 두면, 마감 담당자가 <b>불러오기</b>로 이어서 매출만 입력해 제출할 수 있어요. 제출하면 임시저장은 자동으로 지워져요.</div>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card-header">📈 매출 현황</div>
     <div class="card-body">
@@ -542,6 +562,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
     </div>
   </div>
 
+  <button class="btn btn-secondary" style="margin-bottom:8px" onclick="saveSharedDraft()">💾 임시저장</button>
   <button class="btn btn-primary" onclick="submitStep1()">✅ 작성완료</button>
 </div><!-- /step1 -->
 
@@ -645,10 +666,10 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
             <div class="cap-legend" id="capLegend"></div>
           </div>
         </div>
-        <div class="capture-note" id="capNote" style="display:none"></div>
+        <div id="capNoteSec" style="display:none"><div class="cap-sec">■ 특이사항</div><div class="cap-notebox" id="capNote"></div></div>
 
-        <div class="cap-sec">■ 전년 동기 비교</div>
-        <div id="capYoyBody" style="font-size:.8rem;color:var(--muted);min-height:92px">불러오는 중…</div>
+        <div class="cap-sec cap-sec-yoy">■ 전년 동기 비교</div>
+        <div id="capYoyBody" style="font-size:.78rem;color:var(--muted);min-height:58px">불러오는 중…</div>
       </div><!-- /capture-card -->
       </div><!-- /capWrap -->
 
@@ -755,7 +776,7 @@ function initConfig(){
   callAPI('getBrandConfig',{}).then(function(res){
     hideLoading();
     if(!res.success)return fatal(esc(res.error||'설정을 불러오지 못했습니다.'));
-    applyConfig(res);
+    applyConfig(res);checkDraft();refreshSharedDraft();
   }).catch(function(e){hideLoading();fatal('서버에 연결할 수 없습니다.<br>'+esc(e.message));});
 }
 function fatal(html){
@@ -848,6 +869,7 @@ function selectBranch(el,name){
   el.classList.add('selected');
   document.getElementById('branchVal').value=name;
   state.branch=name;
+  refreshSharedDraft();
 }
 
 // ── 순매출 계산 ───────────────────────────────────────────
@@ -897,7 +919,7 @@ function submitStep1(){
   showLoading(editMode ? '수정 중…' : '누적 데이터 불러오는 중…');
 
   if (editMode) {
-    callAPI('updateRecord', { recordId: editRecordId, data: state.todayData })
+    saveWithRetry('updateRecord', { recordId: editRecordId, data: state.todayData }, '수정 중')
       .then(function(res){
         hideLoading();
         if(!res.success){showToast('수정 오류: '+res.error);return;}
@@ -915,16 +937,18 @@ function submitStep1(){
     return;
   }
 
-  callAPI('saveRecord',{data:state.todayData})
+  if(!state.submitId)state.submitId=newId();   // 같은 제출은 같은 번호 → 서버가 중복 저장을 막는다
+  saveWithRetry('saveRecord',{data:state.todayData,clientId:state.submitId+'_'+hashStr(JSON.stringify(state.todayData))},'저장 중')
     .then(function(res){
       hideLoading();
-      if(!res.success){showToast('오류: '+res.error);return;}
+      if(!res.success){showToast('오류: '+String(res.error||'').replace(/^LOCK_BUSY:\s*/,'')+' (입력 내용은 보관돼 있어요. 잠시 후 다시 눌러 주세요)');return;}
+      state.submitId=null;clearDraft();sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};
       state.recordId=res.recordId;
       state.accumulated=res.accumulated;
       renderStep2();
       goStep(2);
     })
-    .catch(function(e){hideLoading();showToast('서버 오류: '+e.message);});
+    .catch(function(e){hideLoading();showToast('저장이 안 됐어요. 입력 내용은 이 폰에 보관돼 있으니 잠시 후 다시 눌러 주세요. ('+e.message+')');});
 }
 
 // ── 이전단계 (시트 삭제) ──────────────────────────────────
@@ -934,11 +958,11 @@ function goBack(){
   callAPI('deleteRecord',{recordId:state.recordId})
     .then(function(res){
       hideLoading();
-      state.recordId=null;
+      state.recordId=null;state.submitId=null;
       state.accumulated=null;
       goStep(1);
     })
-    .catch(function(){hideLoading();state.recordId=null;goStep(1);});
+    .catch(function(){hideLoading();state.recordId=null;state.submitId=null;goStep(1);});
 }
 
 // ── STEP 2 렌더링 ─────────────────────────────────────────
@@ -980,7 +1004,7 @@ function renderStep2(){
 // ── STEP 2 제출 ───────────────────────────────────────────
 function submitStep2(){
   showLoading('저장 중…');
-  callAPI('updateNote',{recordId:state.recordId,note:state.todayData.note})
+  saveWithRetry('updateNote',{recordId:state.recordId,note:state.todayData.note},'저장 중')
     .then(function(res){
       hideLoading();
       if(!res.success){showToast('저장 오류: '+res.error);return;}
@@ -1046,9 +1070,9 @@ function renderStep3(){
   document.getElementById('cap-costRate').textContent=acc.costRate+'%';
   drawDonut(acc);
 
-  var noteEl=document.getElementById('capNote');
-  if(d.note){noteEl.textContent='📝 '+d.note;noteEl.style.display='block';}
-  else noteEl.style.display='none';
+  var noteEl=document.getElementById('capNote'),noteSec=document.getElementById('capNoteSec');
+  if(d.note&&String(d.note).trim()){noteEl.textContent=String(d.note).trim();noteSec.style.display='block';}
+  else noteSec.style.display='none';
 
   document.getElementById('capOrderWrap').innerHTML=orderTableHtml(ORDER_ROWS,1,false);
   loadCapYoy();
@@ -1652,7 +1676,124 @@ function applyPurchase(){
 }
 
 // ── API ───────────────────────────────────────────────────
-function callAPI(action,params){
+// ── 저장 안전장치: 자동 재시도 · 중복 방지 · 임시 보관 ─────────
+function hashStr(t){var h=0;for(var i=0;i<t.length;i++){h=((h<<5)-h+t.charCodeAt(i))|0;}return (h>>>0).toString(36);}
+function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function saveWithRetry(action,params,label){
+  var tries=3,delays=[0,3000,6000];
+  return new Promise(function(resolve,reject){
+    (function attempt(n){
+      if(n>0)showLoading((label||'저장 중')+'… 다시 시도하는 중 ('+(n+1)+'/'+tries+')');
+      callAPI(action,params,30000).then(function(res){
+        if(res&&res.success===false&&/^LOCK_BUSY/.test(String(res.error||''))&&n<tries-1)return setTimeout(function(){attempt(n+1);},delays[n+1]);
+        resolve(res);
+      },function(e){
+        if(n<tries-1)setTimeout(function(){attempt(n+1);},delays[n+1]);else reject(e);
+      });
+    })(0);
+  });
+}
+
+// ── 임시저장(공유): 오픈 담당이 입고분을 저장 → 마감 담당이 불러와서 이어서 작성 ─────
+var sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};
+function collectForm(){
+  var s1=document.getElementById('step1'),v={};
+  s1.querySelectorAll('input,textarea').forEach(function(e){if(e.id&&e.type!=='file')v[e.id]=e.value;});
+  return v;
+}
+function draftCtx(){return {branch:document.getElementById('branchVal').value,date:document.getElementById('entryDate').value,user:(document.getElementById('userName').value||'').trim()};}
+function fmtDraftTime(t){var m=String(t).match(/\d{4}-(\d\d)-(\d\d) (\d\d):(\d\d)/);return m?(m[1]+'/'+m[2]+' '+m[3]+':'+m[4]):String(t);}
+function renderDraftStatus(msg){
+  var st=document.getElementById('draftStatus'),btn=document.getElementById('draftLoadBtn');if(!st)return;
+  if(sharedDraft.has){st.className='draft-status has';st.textContent='📌 임시저장 있음 — '+(sharedDraft.savedBy||'')+' · '+fmtDraftTime(sharedDraft.updatedAt);btn.disabled=false;}
+  else{st.className='draft-status';st.textContent=msg||'이 날짜의 임시저장은 아직 없어요.';btn.disabled=true;}
+}
+function refreshSharedDraft(){
+  if(PREVIEW||editMode)return;
+  var c=draftCtx();
+  if(!c.branch||!c.date){sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};renderDraftStatus('지점과 기입일을 선택하면 임시저장 여부를 확인해요.');return;}
+  callAPI('getDraft',{branch:c.branch,entryDate:c.date}).then(function(res){
+    var now=draftCtx();if(now.branch!==c.branch||now.date!==c.date)return;   // 그 사이 선택이 바뀌었으면 무시
+    if(res&&res.success&&res.draft)sharedDraft={has:true,updatedAt:res.draft.updatedAt,savedBy:res.draft.savedBy,data:res.draft.data};
+    else sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};
+    renderDraftStatus(res&&res.success===false?('임시저장 확인 실패: '+res.error):null);
+  }).catch(function(){renderDraftStatus('임시저장 확인에 실패했어요. 잠시 후 다시 시도해 주세요.');});
+}
+function loadSharedDraft(){
+  if(!sharedDraft.has||!sharedDraft.data)return;
+  var v=sharedDraft.data,n=0;
+  Object.keys(v).forEach(function(id){
+    if(id==='branchVal'||id==='userName'||id==='entryDate')return;
+    var val=v[id];if(val===''||val==='0'||val==null)return;   // 비어 있는 칸은 건드리지 않아 지금 입력한 값이 유지된다
+    var el=document.getElementById(id);if(!el||el.type==='file'||el.readOnly)return;
+    el.value=val;n++;try{el.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+  });
+  calcNetSales();
+  showToast('임시저장 내용을 채웠어요 ('+n+'칸). 금액을 확인하고 매출을 입력해 주세요.');
+}
+function saveSharedDraft(force){
+  if(editMode){showToast('수정 모드에서는 임시저장을 쓸 수 없어요.');return;}
+  var c=draftCtx();
+  if(!c.branch){showToast('지점을 먼저 선택해 주세요.');return;}
+  if(!c.date){showToast('기입일을 선택해 주세요.');return;}
+  if(!c.user){showToast('사용자명을 입력해 주세요. (누가 저장했는지 표시돼요)');return;}
+  showLoading('임시저장 중…');
+  saveWithRetry('saveDraft',{branch:c.branch,entryDate:c.date,savedBy:c.user,data:collectForm(),baseUpdatedAt:sharedDraft.updatedAt,force:!!force},'임시저장 중').then(function(res){
+    hideLoading();
+    if(res&&res.conflict){
+      if(res.savedBy===c.user){saveSharedDraft(true);return;}   // 내가 방금 저장한 것의 재시도 → 그대로 덮어쓰기
+      if(confirm('다른 사람('+res.savedBy+', '+fmtDraftTime(res.updatedAt)+')이 먼저 임시저장했어요.\n\n[불러오기] 없이 저장하면 그 내용이 사라져요. 덮어쓸까요?'))saveSharedDraft(true);
+      else refreshSharedDraft();
+      return;
+    }
+    if(!res||!res.success){showToast('임시저장 실패: '+String((res&&res.error)||'').replace(/^LOCK_BUSY:\s*/,'')+' (입력 내용은 그대로 있어요)');return;}
+    sharedDraft={has:true,updatedAt:res.updatedAt,savedBy:res.savedBy,data:collectForm()};
+    renderDraftStatus();showToast('임시저장했어요. 마감 담당자가 불러올 수 있어요.');
+  }).catch(function(e){hideLoading();showToast('임시저장이 안 됐어요. 잠시 후 다시 눌러 주세요. ('+e.message+')');});
+}
+document.addEventListener('change',function(e){if(e.target&&(e.target.id==='entryDate'))refreshSharedDraft();});
+function draftKey(){return 'draft_'+BRAND_ID;}
+var _draftT=null;
+function saveDraft(){
+  try{
+    if(PREVIEW||editMode)return;
+    var s1=document.getElementById('step1');if(!s1||s1.classList.contains('hidden'))return;
+    var v={};s1.querySelectorAll('input,textarea').forEach(function(e){if(e.id&&e.type!=='file')v[e.id]=e.value;});
+    var any=Object.keys(v).some(function(k){return k!=='entryDate'&&k!=='branchVal'&&k!=='userName'&&v[k]!==''&&v[k]!=='0';});
+    if(!any){localStorage.removeItem(draftKey());return;}
+    localStorage.setItem(draftKey(),JSON.stringify({t:Date.now(),v:v}));
+  }catch(e){}
+}
+document.addEventListener('input',function(){clearTimeout(_draftT);_draftT=setTimeout(saveDraft,600);},true);
+function clearDraft(){try{localStorage.removeItem(draftKey());}catch(e){}var b=document.getElementById('draftBanner');if(b)b.remove();}
+function checkDraft(){
+  try{
+    if(PREVIEW)return;
+    var raw=localStorage.getItem(draftKey());if(!raw)return;
+    var d=JSON.parse(raw);if(!d||!d.v||Date.now()-d.t>36*3600*1000){localStorage.removeItem(draftKey());return;}
+    var t=new Date(d.t),hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
+    var bar=document.createElement('div');bar.id='draftBanner';
+    bar.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#112044;color:#fff;border-radius:10px;padding:10px 12px;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    bar.innerHTML='<span style="flex:1;min-width:150px">📝 작성하던 내용이 있어요 ('+hm+' 저장)</span><button type="button" id="draftYes" style="background:#fff;color:#112044;border:0;border-radius:6px;padding:6px 10px;font-weight:700">불러오기</button><button type="button" id="draftNo" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:6px;padding:6px 10px">지우기</button>';
+    document.body.appendChild(bar);
+    document.getElementById('draftYes').onclick=function(){restoreDraft(d.v);};
+    document.getElementById('draftNo').onclick=function(){clearDraft();};
+  }catch(e){}
+}
+function restoreDraft(v){
+  try{
+    Object.keys(v).forEach(function(id){
+      if(id==='branchVal')return;
+      var el=document.getElementById(id);if(!el||el.type==='file'||el.readOnly)return;
+      el.value=v[id];try{el.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+    });
+    if(v.branchVal){var bt=Array.prototype.filter.call(document.querySelectorAll('.branch-btn'),function(b){return b.textContent===v.branchVal;})[0];if(bt)selectBranch(bt,v.branchVal);}
+    calcNetSales();
+    var b=document.getElementById('draftBanner');if(b)b.remove();
+    showToast('작성하던 내용을 불러왔어요. 확인 후 작성완료를 눌러 주세요.');
+  }catch(e){showToast('불러오지 못했어요.');}
+}
+function callAPI(action,params,ms){
   if(PREVIEW)return mockAPI(action,params);
   var url=new URL(P.API_URL);
   url.searchParams.set('action',action);
@@ -1665,10 +1806,10 @@ function callAPI(action,params){
     Object.keys(params).forEach(function(k){body[k]=params[k];});
     req=fetch(P.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
   }else req=fetch(url.toString());
-  return withTimeout(req,60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
+  return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-08-v24';
+var APP_VER='2026-12-09-v26';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
@@ -1760,6 +1901,8 @@ function sendHelp(){
 function mockAPI(action,params){
   return new Promise(function(resolve){
     setTimeout(function(){
+      if(action==='getDraft')return resolve({success:true,draft:null});
+      if(action==='saveDraft')return resolve({success:true,updatedAt:'2026-12-09 10:00:00',savedBy:params.savedBy});
       if(action==='saveRecord'||action==='updateRecord'){
         var d=params.data,vt={},vr={},tot=0,k=14;
         VENDOR_KEYS.forEach(function(id){var v=(Number(d.vendors&&d.vendors[id])||0)*k;vt[id]=v;tot+=v;});
