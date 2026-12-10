@@ -1075,7 +1075,7 @@ function renderStep3(){
   drawDonut(acc);
 
   var noteEl=document.getElementById('capNote'),noteSec=document.getElementById('capNoteSec');
-  if(d.note&&String(d.note).trim()){noteEl.textContent=String(d.note).trim();noteSec.style.display='block';fitNoteBox();}
+  if(d.note&&String(d.note).trim()){noteEl.removeAttribute('data-full');noteEl.textContent=String(d.note).trim();noteSec.style.display='block';fitNoteBox();}
   else noteSec.style.display='none';
 
   document.getElementById('capOrderWrap').innerHTML=orderTableHtml(ORDER_ROWS,1,false);
@@ -1121,25 +1121,29 @@ var CAP_W=640,CAP_WIDE=false;
 // 카드 최대 높이(px, 640px 기준) — 근무자 보고란이 있던 기존 카드 크기. 발주업체가 많으면
 // 발주표 글자·여백을 줄이고, 그래도 넘으면 2단으로 나눠 이 높이를 넘지 않게 맞춘다.
 var CAP_MAX_H=1070;
-var CAP_NOTE_MAXH=290, CAP_NOTE_EXTRA_MAX=260;   // 특이사항이 길 때만 카드를 최대 180px 늘린다(그 이상은 글자를 줄이고, 그래도 넘치면 생략)
+var CAP_NOTE_LINES=2, CAP_NOTE_EXTRA_MAX=40;   // 특이사항은 일보 이미지에 2줄까지만 보여주고(넘치면 … 처리), 전체 내용은 앱에서 확인
 function capNoteExtra(){
   var sec=document.getElementById('capNoteSec');if(!sec||sec.style.display==='none')return 0;
   var box=document.getElementById('capNote');
   return Math.max(0,Math.min(CAP_NOTE_EXTRA_MAX,Math.round(box.offsetHeight-34)));
 }
-// 특이사항 글자 크기를 내용 양에 맞춰 줄여서 박스 높이를 제한 안에 넣는다
+// 특이사항을 2줄 안에 맞춘다 (html2canvas는 line-clamp를 못 쓰므로 글자 수를 직접 잘라 '…'를 붙인다)
 function fitNoteBox(){
   var box=document.getElementById('capNote');if(!box)return;
-  var sizes=[.98,.92,.86,.82,.8];
-  box.style.maxHeight='';box.style.overflow='';box.classList.remove('clipped');
-  for(var i=0;i<sizes.length;i++){
-    box.style.fontSize=sizes[i]+'rem';box.style.lineHeight=i<2?'1.5':'1.3';
-    if(box.offsetHeight<=CAP_NOTE_MAXH)return;
-  }
-  box.style.maxHeight=CAP_NOTE_MAXH+'px';box.style.overflow='hidden';box.classList.add('clipped');   // 그래도 넘치면 잘라서 '…' 표시
+  var full=box.getAttribute('data-full');if(full===null){full=box.textContent;box.setAttribute('data-full',full);}
+  box.style.maxHeight='';box.style.overflow='';box.style.fontSize='';box.style.lineHeight='';box.classList.remove('clipped');
+  box.textContent='가';var h1=box.offsetHeight;
+  box.textContent='가\n가';var h2=box.offsetHeight;
+  var limit=h1+(h2-h1)*(CAP_NOTE_LINES-1)+1;
+  box.textContent=full;
+  if(box.offsetHeight<=limit)return;
+  var lo=0,hi=full.length;
+  while(lo<hi){var mid=Math.ceil((lo+hi)/2);box.textContent=full.slice(0,mid).replace(/\s+$/,'')+'…';if(box.offsetHeight<=limit)lo=mid;else hi=mid-1;}
+  box.textContent=full.slice(0,lo).replace(/\s+$/,'')+'…';
 }
 // [밀도단계, 표 단수, 발주 없는 업체 생략 여부] — 글자가 큰 쪽부터 시도해 카드 높이에 맞는 첫 단계를 쓴다
-var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[8,2,1],[9,2,1],[2,1,1],[2,2,1],[3,2,1],[3,2,0],[4,2,0],[5,2,0],[6,2,0],[7,2,0]];
+// 발주표는 d9(2단·0.88rem) 아래로는 더 줄이지 않는다 — 업체가 아주 많으면 줄이는 대신 이미지가 조금 길어진다
+var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[8,2,1],[9,2,1]];
 function n0(v){return Number(v||0).toLocaleString('ko-KR');}
 function orderTableHtml(rows,cols,compact,hideZero){
   function money(v){return v==null?'-':(compact?n0(v):fmtWon(v));}
@@ -1862,7 +1866,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-10-v28';
+var APP_VER='2026-12-10-v29';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
