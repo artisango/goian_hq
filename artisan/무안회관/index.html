@@ -1184,6 +1184,7 @@ function fitCapture(){
   if(!wrap||!card)return;
   var ow=document.getElementById('capOrderWrap');
   var tt=document.getElementById('capBranch');if(tt){var L=tt.textContent.length;tt.style.fontSize=L>22?'1.05rem':L>16?'1.25rem':'';}
+  if(card.offsetHeight>0){var ns=document.getElementById('capNoteSec');if(ns&&ns.style.display!=='none')fitNoteBox();}   // 화면에 보일 때 특이사항 2줄 맞춤(숨겨진 상태에선 높이를 못 잼)
   if(!ORDER_TOT||card.offsetHeight<=0)card.className=CAP_WIDE?'wide':'';
   if(ow&&ORDER_TOT&&card.offsetHeight>0){   // 화면에 보일 때만 높이를 재서 맞춘다
     var nRows=ORDER_ROWS.reduce(function(a,r){return a+1+((r.kids||[]).length);},0);
@@ -1497,6 +1498,7 @@ function cancelEdit() {
 
 // ── 스텝 전환 ─────────────────────────────────────────────
 function goStep(n){
+  if(n===3)setTimeout(function(){try{fitCapture();}catch(e){}},0);   // 3단계가 화면에 나온 뒤 일보 이미지 크기·특이사항 맞춤
   ['step1','step2','step3'].forEach(function(id,i){document.getElementById(id).classList.toggle('hidden',i!==n-1);});
   for(var i=1;i<=3;i++){var d=document.getElementById('sd'+i);d.classList.remove('active','done');if(i<n)d.classList.add('done');if(i===n)d.classList.add('active');}
   for(var j=1;j<=2;j++)document.getElementById('sl'+j).classList.toggle('done',j<n);
@@ -1866,7 +1868,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-10-v29';
+var APP_VER='2026-12-10-v30';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
