@@ -171,6 +171,8 @@ textarea{resize:vertical;min-height:70px}
 .capture-note{font-size:.88rem;color:var(--muted);line-height:1.5;margin-top:6px;padding-top:5px;border-top:1px dashed var(--border)}
 .cap-notebox{border:1px solid #c9b88f;border-left:5px solid #a58057;background:#fffbef;border-radius:4px;padding:8px 12px;font-size:.98rem;color:#2a2418;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin-top:4px}
 .cap-sec-yoy{margin-top:8px}
+.cap-notebox{position:relative}
+.cap-notebox.clipped::after{content:'… (이하 생략 · 앱의 특이사항에서 전체 확인)';position:absolute;left:0;right:0;bottom:0;padding:14px 12px 3px;font-size:.72rem;color:#7a6a52;text-align:right;background:linear-gradient(to bottom,rgba(255,251,239,0),#fffbef 60%)}
 .draft-status{padding:9px 12px;border-radius:8px;background:#f1ece1;color:#6b5d48;font-size:.88rem;line-height:1.4}
 .draft-status.has{background:#f6e7bd;border:1px solid #d8bd7a;color:#4a3a10;font-weight:600}
 .draft-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -682,7 +684,8 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
         <div id="myRecordsList"></div>
       </div>
       <div id="historyWrap" class="hidden mt-8">
-        <div class="section-title">최근 30건 기록</div>
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>📋 지난 기록</span><select id="histMonth" onchange="loadHistory()" style="padding:6px 8px;border:1.5px solid var(--border,#cdbb91);border-radius:8px;font-size:.82rem;background:#fff"></select></div>
+        <div id="histNote" style="font-size:.72rem;color:var(--muted);margin:2px 0 8px">최근 5일 이내 기록만 수정할 수 있어요. 수정하면 이력이 남아요.</div>
         <div id="historyList"></div>
       </div>
 
@@ -919,7 +922,7 @@ function submitStep1(){
   showLoading(editMode ? '수정 중…' : '누적 데이터 불러오는 중…');
 
   if (editMode) {
-    saveWithRetry('updateRecord', { recordId: editRecordId, data: state.todayData }, '수정 중')
+    saveWithRetry('updateRecord', { recordId: editRecordId, data: state.todayData, editor: editorName||state.userName }, '수정 중')
       .then(function(res){
         hideLoading();
         if(!res.success){showToast('수정 오류: '+res.error);return;}
@@ -927,9 +930,10 @@ function submitStep1(){
         state.accumulated = res.accumulated;
         editMode = false;
         editRecordId = null;
+        endEditCtx(true);
         document.getElementById('editModeBanner').classList.add('hidden');
-        showToast('수정됐어요! ✅');
-        refreshMyRecords();
+        showToast('수정됐어요! ✅ (수정 이력이 남았어요)');
+        refreshMyRecords();refreshHistory();
         renderStep3();
         goStep(3);
       })
@@ -1071,7 +1075,7 @@ function renderStep3(){
   drawDonut(acc);
 
   var noteEl=document.getElementById('capNote'),noteSec=document.getElementById('capNoteSec');
-  if(d.note&&String(d.note).trim()){noteEl.textContent=String(d.note).trim();noteSec.style.display='block';}
+  if(d.note&&String(d.note).trim()){noteEl.textContent=String(d.note).trim();noteSec.style.display='block';fitNoteBox();}
   else noteSec.style.display='none';
 
   document.getElementById('capOrderWrap').innerHTML=orderTableHtml(ORDER_ROWS,1,false);
@@ -1117,6 +1121,23 @@ var CAP_W=640,CAP_WIDE=false;
 // 카드 최대 높이(px, 640px 기준) — 근무자 보고란이 있던 기존 카드 크기. 발주업체가 많으면
 // 발주표 글자·여백을 줄이고, 그래도 넘으면 2단으로 나눠 이 높이를 넘지 않게 맞춘다.
 var CAP_MAX_H=1070;
+var CAP_NOTE_MAXH=290, CAP_NOTE_EXTRA_MAX=260;   // 특이사항이 길 때만 카드를 최대 180px 늘린다(그 이상은 글자를 줄이고, 그래도 넘치면 생략)
+function capNoteExtra(){
+  var sec=document.getElementById('capNoteSec');if(!sec||sec.style.display==='none')return 0;
+  var box=document.getElementById('capNote');
+  return Math.max(0,Math.min(CAP_NOTE_EXTRA_MAX,Math.round(box.offsetHeight-34)));
+}
+// 특이사항 글자 크기를 내용 양에 맞춰 줄여서 박스 높이를 제한 안에 넣는다
+function fitNoteBox(){
+  var box=document.getElementById('capNote');if(!box)return;
+  var sizes=[.98,.92,.86,.82,.8];
+  box.style.maxHeight='';box.style.overflow='';box.classList.remove('clipped');
+  for(var i=0;i<sizes.length;i++){
+    box.style.fontSize=sizes[i]+'rem';box.style.lineHeight=i<2?'1.5':'1.3';
+    if(box.offsetHeight<=CAP_NOTE_MAXH)return;
+  }
+  box.style.maxHeight=CAP_NOTE_MAXH+'px';box.style.overflow='hidden';box.classList.add('clipped');   // 그래도 넘치면 잘라서 '…' 표시
+}
 // [밀도단계, 표 단수, 발주 없는 업체 생략 여부] — 글자가 큰 쪽부터 시도해 카드 높이에 맞는 첫 단계를 쓴다
 var CAP_LEVELS=[[0,1,0],[1,1,0],[0,1,1],[1,1,1],[8,2,1],[9,2,1],[2,1,1],[2,2,1],[3,2,1],[3,2,0],[4,2,0],[5,2,0],[6,2,0],[7,2,0]];
 function n0(v){return Number(v||0).toLocaleString('ko-KR');}
@@ -1167,7 +1188,7 @@ function fitCapture(){
       if(lv[1]===1&&nRows>12&&i<CAP_LEVELS.length-1)continue;   // 업체가 많으면 한 줄짜리(긴) 표 대신 좌우 2단 표로
       card.className='d'+lv[0]+(CAP_WIDE?' wide':'');
       ow.innerHTML=orderTableHtml(ORDER_ROWS,lv[1],lv[1]===2,lv[2]);
-      if(card.offsetHeight<=CAP_MAX_H)break;
+      if(card.offsetHeight<=CAP_MAX_H+capNoteExtra())break;
     }
   }
   var sc=Math.min(1,wrap.clientWidth/CAP_W);
@@ -1268,28 +1289,59 @@ function closeImgSaveModal(){
 
 // ── 히스토리 ──────────────────────────────────────────────
 var historyVisible=false;
+var historyCache=[],histEditDays=5;
+function histMonthInit(){
+  var sel=document.getElementById('histMonth');if(sel.options.length)return;
+  var base=state.entryDate?new Date(state.entryDate+'T00:00:00'):new Date();
+  var d=new Date();d.setDate(1);
+  for(var i=0;i<6;i++){var v=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);var o=document.createElement('option');o.value=v;o.textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월';sel.appendChild(o);d.setMonth(d.getMonth()-1);}
+}
+function loadHistory(thenShow){
+  var wrap=document.getElementById('historyWrap');
+  histMonthInit();
+  showLoading('기록 불러오는 중…');
+  callAPI('getHistory',{branch:state.branch,month:document.getElementById('histMonth').value})
+    .then(function(res){
+      hideLoading();
+      if(!res.success){showToast('오류: '+res.error);return;}
+      if(res.editDays)histEditDays=res.editDays;
+      renderHistory(res.rows);
+      if(thenShow){wrap.classList.remove('hidden');historyVisible=true;}
+    })
+    .catch(function(e){hideLoading();showToast('오류: '+e.message);});
+}
 function toggleHistory(){
   var wrap=document.getElementById('historyWrap');
-  if(!historyVisible){
-    showLoading('히스토리 불러오는 중…');
-    callAPI('getHistory',{branch:state.branch})
-      .then(function(res){
-        hideLoading();
-        if(!res.success){showToast('오류: '+res.error);return;}
-        renderHistory(res.rows);
-        wrap.classList.remove('hidden');
-        historyVisible=true;
-      })
-      .catch(function(e){hideLoading();showToast('오류: '+e.message);});
-  }else{wrap.classList.add('hidden');historyVisible=false;}
+  if(!historyVisible){loadHistory(true);}
+  else{wrap.classList.add('hidden');historyVisible=false;}
 }
+function refreshHistory(){if(historyVisible)loadHistory(false);}
 function renderHistory(rows){
   var el=document.getElementById('historyList');
-  if(!rows||rows.length===0){el.innerHTML='<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0">기록이 없습니다.</p>';return;}
-  el.innerHTML=rows.map(function(r){
+  document.getElementById('histNote').textContent='최근 '+histEditDays+'일 이내 기록만 수정할 수 있어요. 수정하면 이력이 남아요.';
+  rows=rows||[];
+  rows.forEach(function(r){if(r.vendors)Object.keys(r.vendors).forEach(function(k){r[k]=r.vendors[k];});});
+  historyCache=rows;
+  if(rows.length===0){el.innerHTML='<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0">기록이 없습니다.</p>';return;}
+  el.innerHTML=rows.map(function(r,idx){
     var rate=r.netSales>0?((r.dailyOrderTotal/r.netSales)*100).toFixed(1)+'%':'—';
-    return '<div class="history-item"><div class="hi-date">'+r.entryDate+' · '+r.userName+'</div><div class="hi-sales">'+fmtWon(r.totalSales)+'</div><div class="hi-cost">당일 원가율 '+rate+' | 발주합계 '+fmtWon(r.dailyOrderTotal)+'</div>'+(r.note?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">📌 '+r.note+'</div>':'')+'</div>';
+    return '<div class="history-item"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="hi-date">'+r.entryDate+' · '+esc(r.userName)+'</div>'+(r.editable?'<button class="btn-edit-sm" onclick="startEditHistory('+idx+')">수정</button>':'<span style="font-size:.7rem;color:var(--muted)">🔒 기간 지남</span>')+'</div><div class="hi-sales">'+fmtWon(r.totalSales)+'</div><div class="hi-cost">당일 원가율 '+rate+' | 발주합계 '+fmtWon(r.dailyOrderTotal)+'</div>'+(r.note?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">📌 '+esc(r.note)+'</div>':'')+'</div>';
   }).join('');
+}
+var editorName=null,editCtx=null;
+function startEditHistory(idx){
+  var r=historyCache[idx];
+  if(!r||!r.editable){showToast('수정 가능 기간이 지난 기록이에요.');return;}
+  if(!state.userName){showToast('사용자명을 먼저 입력해 주세요.');return;}
+  if(!confirm(r.entryDate+' · '+r.userName+' 님이 작성한 기록을 수정할까요?\n수정하면 수정자('+state.userName+')와 변경 내용이 이력에 남아요.'))return;
+  editorName=state.userName;
+  editCtx={date:state.entryDate,user:state.userName};
+  state.userName=r.userName;state.entryDate=r.entryDate;
+  startEdit(r);
+}
+function endEditCtx(keepDate){
+  if(editCtx){state.userName=editorName||editCtx.user;if(!keepDate)state.entryDate=editCtx.date;}
+  editorName=null;editCtx=null;
 }
 
 
@@ -1370,7 +1422,7 @@ function renderMyRecords(rows) {
 function deleteRecord(recordId) {
   if (!confirm('이 기록을 삭제하시겠어요?')) return;
   showLoading('삭제 중…');
-  callAPI('deleteByRecordId', { recordId: recordId })
+  callAPI('deleteByRecordId', { recordId: recordId, editor: state.userName })
     .then(function(res) {
       hideLoading();
       if (!res.success) { showToast('삭제 오류: '+res.error); return; }
@@ -1434,6 +1486,7 @@ function selectBranchByName(name) {
 function cancelEdit() {
   editMode = false;
   editRecordId = null;
+  endEditCtx(false);
   document.getElementById('editModeBanner').classList.add('hidden');
   goStep(3);
 }
@@ -1447,7 +1500,7 @@ function goStep(n){
 }
 
 // ── 리셋 ──────────────────────────────────────────────────
-function resetApp(){
+function resetApp(){endEditCtx&&endEditCtx(false);
   state={recordId:null,branch:'',userName:'',entryDate:'',accumulated:null,todayData:null,touchTimer:null};
   ['totalSales','userName'].concat(SALES_IDS,OTH_IDS,DISC_IDS,VENDOR_KEYS.map(function(k){return 'vd_'+k;})).forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('netSalesDisplay').textContent='0원';
@@ -1809,7 +1862,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-09-v26';
+var APP_VER='2026-12-10-v28';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
