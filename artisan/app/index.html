@@ -431,6 +431,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
 <div class="offline-bar" id="offlineBar">📡 오프라인 상태입니다.</div>
 <div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text" id="loadingText">잠시만 기다려 주세요…</div><button class="loading-help" id="loadingHelp" onclick="openHelp(true)">오래 걸리나요? 🛟 문제 해결</button></div>
 <div class="help-modal" id="helpModal"><div class="help-sheet" id="helpSheet"></div></div>
+<div class="scan-modal" id="histModal"><div class="scan-sheet" id="histSheet"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="scanFile" accept="image/*" multiple class="hidden" onchange="onScanFiles(this)">
 <div class="scan-modal" id="scanModal"><div class="scan-sheet" id="scanSheet"></div></div>
@@ -475,7 +476,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
   <img id="brandLogo" class="brand-logo hidden" alt="">
   <h1 id="brandTitle">매출일보</h1>
   <div class="subtitle" id="brandSub">일일 매출일보</div>
-  <div><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button></div>
+  <div><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button><button class="help-btn" id="histBtn" onclick="openHistTop()">📋 히스토리</button></div>
 </header>
 
 <!-- 스텝 인디케이터 -->
@@ -941,7 +942,7 @@ function submitStep1(){
   saveWithRetry('saveRecord',{data:state.todayData,clientId:state.submitId+'_'+hashStr(JSON.stringify(state.todayData))},'저장 중')
     .then(function(res){
       hideLoading();
-      if(!res.success){showToast('오류: '+String(res.error||'').replace(/^LOCK_BUSY:\s*/,'')+' (입력 내용은 보관돼 있어요. 잠시 후 다시 눌러 주세요)');return;}
+      if(!res.success){if(res.sameDay){handleDuplicate(res);return;}showToast('오류: '+String(res.error||'').replace(/^LOCK_BUSY:\s*/,'')+' (입력 내용은 보관돼 있어요. 잠시 후 다시 눌러 주세요)');return;}
       state.submitId=null;clearDraft();sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};
       state.recordId=res.recordId;
       state.accumulated=res.accumulated;
@@ -1317,24 +1318,85 @@ function toggleHistory(){
   else{wrap.classList.add('hidden');historyVisible=false;}
 }
 function refreshHistory(){if(historyVisible)loadHistory(false);}
-function renderHistory(rows){
-  var el=document.getElementById('historyList');
-  document.getElementById('histNote').textContent='최근 '+histEditDays+'일 이내 기록만 수정할 수 있어요. 수정하면 이력이 남아요.';
-  rows=rows||[];
-  rows.forEach(function(r){if(r.vendors)Object.keys(r.vendors).forEach(function(k){r[k]=r.vendors[k];});});
-  historyCache=rows;
-  if(rows.length===0){el.innerHTML='<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0">기록이 없습니다.</p>';return;}
-  el.innerHTML=rows.map(function(r,idx){
+function histItemsHtml(rows){
+  if(rows.length===0)return '<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0">기록이 없습니다.</p>';
+  return rows.map(function(r,idx){
     var rate=r.netSales>0?((r.dailyOrderTotal/r.netSales)*100).toFixed(1)+'%':'—';
-    return '<div class="history-item"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="hi-date">'+r.entryDate+' · '+esc(r.userName)+'</div>'+(r.editable?'<button class="btn-edit-sm" onclick="startEditHistory('+idx+')">수정</button>':'<span style="font-size:.7rem;color:var(--muted)">🔒 기간 지남</span>')+'</div><div class="hi-sales">'+fmtWon(r.totalSales)+'</div><div class="hi-cost">당일 원가율 '+rate+' | 발주합계 '+fmtWon(r.dailyOrderTotal)+'</div>'+(r.note?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">📌 '+esc(r.note)+'</div>':'')+'</div>';
+    return '<div class="history-item"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="hi-date">'+r.entryDate+' · '+esc(r.userName)+'</div>'+(r.editable?'<span style="display:flex;gap:6px"><button class="btn-edit-sm" onclick="startEditHistory('+idx+')">수정</button><button class="btn-del-sm" onclick="deleteHistory('+idx+')">삭제</button></span>':'<span style="font-size:.7rem;color:var(--muted)">🔒 기간 지남</span>')+'</div><div class="hi-sales">'+fmtWon(r.totalSales)+'</div><div class="hi-cost">당일 원가율 '+rate+' | 발주합계 '+fmtWon(r.dailyOrderTotal)+'</div>'+(r.note?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">📌 '+esc(r.note)+'</div>':'')+'</div>';
   }).join('');
 }
+function histPrep(rows){
+  rows=rows||[];
+  rows.forEach(function(r){if(r.vendors)Object.keys(r.vendors).forEach(function(k){r[k]=r.vendors[k];});});
+  historyCache=rows;return rows;
+}
+function renderHistory(rows){
+  document.getElementById('histNote').textContent='최근 '+histEditDays+'일 이내 기록만 수정·삭제할 수 있어요. 수정하면 이력이 남아요.';
+  document.getElementById('historyList').innerHTML=histItemsHtml(histPrep(rows));
+}
+// ── 맨 위 '히스토리' 버튼: 오늘 작성 전에 지난 기록(최대 5일)을 수정·삭제 ──
+var histTopOpen=false,editFromTop=false;
+function openHistTop(){
+  var branch=document.getElementById('branchVal').value;
+  var userName=document.getElementById('userName').value.trim();
+  if(editMode){showToast('수정 중에는 열 수 없어요. 먼저 수정을 끝내거나 취소해 주세요.');return;}
+  if(!branch){showToast('지점을 먼저 선택해 주세요.');return;}
+  if(!userName){showToast('사용자명을 먼저 입력해 주세요. (수정한 사람이 이력에 남아요)');return;}
+  state.branch=branch;state.userName=userName;state.entryDate=document.getElementById('entryDate').value;
+  try{saveDraft();}catch(e){}   // 지금 입력하던 내용은 이 폰에 보관해 둔다 (수정이 끝나면 불러올 수 있음)
+  var d=new Date();d.setDate(1);var opts='';
+  for(var i=0;i<6;i++){var v=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);opts+='<option value="'+v+'">'+d.getFullYear()+'년 '+(d.getMonth()+1)+'월</option>';d.setMonth(d.getMonth()-1);}
+  document.getElementById('histSheet').innerHTML='<h3>📋 지난 기록 · '+esc(branch)+'</h3><div class="scan-sub">오늘 일보를 쓰기 전에 어제·그제 기록을 먼저 고치세요. 최근 '+histEditDays+'일 이내 기록만 수정·삭제할 수 있고, 수정하면 이력이 남아요.</div>'
+   +'<div style="margin-bottom:8px"><select id="histMonthTop" onchange="loadHistTop()" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem;background:#fff">'+opts+'</select></div>'
+   +'<div id="histListTop"><div class="scan-sub">불러오는 중…</div></div>'
+   +'<div class="btn-row" style="margin-top:10px"><button class="btn btn-secondary" onclick="closeHistTop()">닫기</button></div>';
+  document.getElementById('histModal').classList.add('show');histTopOpen=true;
+  loadHistTop();
+}
+function closeHistTop(){document.getElementById('histModal').classList.remove('show');histTopOpen=false;}
+function loadHistTop(){
+  var el=document.getElementById('histListTop');if(!el)return;
+  el.innerHTML='<div class="scan-sub">불러오는 중…</div>';
+  callAPI('getHistory',{branch:state.branch,month:document.getElementById('histMonthTop').value}).then(function(res){
+    if(!res.success){el.innerHTML='<div class="scan-sub">오류: '+esc(res.error||'')+'</div>';return;}
+    if(res.editDays)histEditDays=res.editDays;
+    el.innerHTML=histItemsHtml(histPrep(res.rows));
+  }).catch(function(e){el.innerHTML='<div class="scan-sub">불러오지 못했어요. ('+esc(e.message)+')</div>';});
+}
+function reloadHistory(){if(histTopOpen)loadHistTop();else refreshHistory();}
+function deleteHistory(idx){
+  var r=historyCache[idx];
+  if(!r||!r.editable){showToast('삭제 가능 기간이 지난 기록이에요.');return;}
+  if(!state.userName){showToast('사용자명을 먼저 입력해 주세요.');return;}
+  if(!confirm(r.entryDate+' · '+r.userName+' 님의 일보를 삭제할까요?\n삭제하면 매출에서 빠지고, 삭제한 사람('+state.userName+')이 이력에 남아요.'))return;
+  showLoading('삭제 중…');
+  callAPI('deleteByRecordId',{recordId:r.recordId,editor:state.userName}).then(function(res){
+    hideLoading();
+    if(!res.success){showToast('삭제 오류: '+res.error);return;}
+    showToast('삭제했어요.');reloadHistory();
+  }).catch(function(e){hideLoading();showToast('오류: '+e.message);});
+}
+// 같은 날짜 일보가 이미 있을 때: 새로 저장하지 않고 그 기록 수정으로 안내
+function handleDuplicate(res){
+  if(!confirm(res.error+'\n\n또 저장하면 그날 매출이 두 번 잡혀요.\n[확인]을 누르면 저장된 일보를 불러와 수정할 수 있어요.\n(지금 입력한 내용은 저장된 내용으로 바뀌어요)'))return;
+  var d=res.existingDate||state.entryDate;
+  showLoading('기록 불러오는 중…');
+  callAPI('getHistory',{branch:state.branch,month:String(d).slice(0,7)}).then(function(h){
+    hideLoading();
+    var rows=histPrep((h&&h.rows)||[]);
+    var i=rows.findIndex(function(r){return r.recordId===res.existingRecordId;});
+    if(i<0){showToast('기록을 찾지 못했어요. 히스토리에서 확인해 주세요.');return;}
+    editFromTop=true;startEditHistory(i,true);
+  }).catch(function(e){hideLoading();showToast('오류: '+e.message);});
+}
 var editorName=null,editCtx=null;
-function startEditHistory(idx){
+function startEditHistory(idx,skipConfirm){
   var r=historyCache[idx];
   if(!r||!r.editable){showToast('수정 가능 기간이 지난 기록이에요.');return;}
   if(!state.userName){showToast('사용자명을 먼저 입력해 주세요.');return;}
-  if(!confirm(r.entryDate+' · '+r.userName+' 님이 작성한 기록을 수정할까요?\n수정하면 수정자('+state.userName+')와 변경 내용이 이력에 남아요.'))return;
+  if(histTopOpen)editFromTop=true;
+  if(!skipConfirm&&!confirm(r.entryDate+' · '+r.userName+' 님이 작성한 기록을 수정할까요?\n수정하면 수정자('+state.userName+')와 변경 내용이 이력에 남아요.'))return;
+  closeHistTop();
   editorName=state.userName;
   editCtx={date:state.entryDate,user:state.userName};
   state.userName=r.userName;state.entryDate=r.entryDate;
@@ -1489,11 +1551,13 @@ function cancelEdit() {
   editRecordId = null;
   endEditCtx(false);
   document.getElementById('editModeBanner').classList.add('hidden');
+  if(editFromTop){editFromTop=false;resetApp();return;}   // 맨 위 히스토리에서 시작했으면 처음 화면으로
   goStep(3);
 }
 
 // ── 스텝 전환 ─────────────────────────────────────────────
 function goStep(n){
+  var hb=document.getElementById('histBtn');if(hb)hb.style.display=(n===1&&!editMode)?'':'none';
   if(n===3)setTimeout(function(){try{fitCapture();}catch(e){}},0);   // 3단계가 화면에 나온 뒤 일보 이미지 크기·특이사항 맞춤
   ['step1','step2','step3'].forEach(function(id,i){document.getElementById(id).classList.toggle('hidden',i!==n-1);});
   for(var i=1;i<=3;i++){var d=document.getElementById('sd'+i);d.classList.remove('active','done');if(i<n)d.classList.add('done');if(i===n)d.classList.add('active');}
@@ -1502,7 +1566,7 @@ function goStep(n){
 }
 
 // ── 리셋 ──────────────────────────────────────────────────
-function resetApp(){endEditCtx&&endEditCtx(false);
+function resetApp(){endEditCtx&&endEditCtx(false);editFromTop=false;
   state={recordId:null,branch:'',userName:'',entryDate:'',accumulated:null,todayData:null,touchTimer:null};
   ['totalSales','userName'].concat(SALES_IDS,OTH_IDS,DISC_IDS,VENDOR_KEYS.map(function(k){return 'vd_'+k;})).forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('netSalesDisplay').textContent='0원';
@@ -1516,6 +1580,7 @@ function resetApp(){endEditCtx&&endEditCtx(false);
   document.getElementById('entryDate').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
   applyFixedBranch();
   goStep(1);
+  setTimeout(function(){try{checkDraft();}catch(e){}},400);   // 히스토리 수정 전에 입력하던 오늘 내용이 있으면 불러오기 안내
 }
 
 
@@ -1864,7 +1929,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-10-v30';
+var APP_VER='2026-12-11-v31';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
