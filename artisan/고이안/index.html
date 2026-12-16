@@ -53,7 +53,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-sans);min-hei
 label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:4px;letter-spacing:.05em}
 input[type=text],input[type=number],input[type=date],textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text);font-family:var(--font-sans);font-size:16px;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 input:focus,textarea:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(44,74,110,.12)}
-input[type=number]{text-align:right}
+input[type=number],input[data-money]{text-align:right}
 textarea{resize:vertical;min-height:70px}
 
 /* 지점 버튼 */
@@ -424,6 +424,20 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
 #capture-card{background:#faf6ee}
 .cap-box,.cap-otable,.cap-ocell{background:#fffdf8}
 .cap-net{background:#f1ebde}
+.mtd-box{margin:10px 0 2px;padding:0;background:#fff;border:1px solid #d9d2c3;border-radius:8px;overflow:hidden;font-size:.78rem;color:var(--accent2)}
+.mtd-box .mtd-h{background:#eef3fb;font-weight:700;padding:6px 10px;border-bottom:1px solid #d9d2c3}
+.mtd-box .mtd-s{color:var(--muted);font-size:.68rem;font-weight:400}
+.mtd-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.mtd-t th,.mtd-t td{padding:6px 8px;border-bottom:1px solid #eee7d8;text-align:right;font-size:.74rem}
+.mtd-t th{background:#faf7f0;color:var(--muted);font-weight:600;font-size:.68rem}
+.mtd-t th:first-child,.mtd-t td:first-child{text-align:left;width:26%;font-weight:600}
+.mtd-t tr:last-child td{border-bottom:0}
+.mtd-t td.acc{font-weight:800;color:var(--accent);background:#f3f7fd}
+.mtd-cap{margin-top:5px;border:1px solid #d9d2c3;border-radius:6px;overflow:hidden;font-size:.68rem}
+.mtd-cap table{width:100%;border-collapse:collapse;table-layout:fixed}
+.mtd-cap th{background:#faf7f0;color:var(--muted);font-weight:600;padding:3px 6px;text-align:right}
+.mtd-cap td{padding:4px 6px;text-align:right;color:var(--accent2)}
+.mtd-cap td.acc{font-weight:800;color:var(--accent);background:#f3f7fd}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -539,7 +553,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
       <div class="sub-title">💳 결제 매출 (결제수단별)</div>
       <div id="salesGrid"></div>
       <input type="hidden" id="totalSales">
-      <div class="disc-total-row"><span>결제 합계 (카드+현금+상품권)</span><span id="totalSalesDisplay">0원</span></div>
+      <div class="disc-total-row" style="font-weight:700"><span>결제 합계 (카드+현금+상품권)</span><span id="totalSalesDisplay">0원</span></div>
       <div class="sub-title">🏷 할인 내역</div>
       <div id="discGrid"></div>
       <div class="disc-total-row"><span>할인 합계</span><span id="discTotalDisplay">0원</span></div>
@@ -549,6 +563,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
         <span>순매출 <span class="tag gold">= 결제 합계</span></span>
         <span class="value" id="netSalesDisplay">0원</span>
       </div>
+      <div class="mtd-box" id="mtdSales" style="display:none"></div>
     </div>
   </div>
 
@@ -556,6 +571,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
     <div class="card-header">🚚 발주 입고액</div>
     <div style="padding:14px 16px 0"><button type="button" class="scan-btn" style="margin:0" onclick="openScan('purchase')">📷 거래명세표 사진으로 입력</button></div>
     <div class="card-body" id="vendorBody"></div>
+    <div class="card-body" style="padding-top:0"><div class="disc-total-row" style="font-weight:700"><span>발주 입고액 합계</span><span id="vendorTotalDisplay">0원</span></div><div class="mtd-box" id="mtdVendor" style="display:none"></div></div>
   </div>
 
   <div class="card">
@@ -686,7 +702,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
       </div>
       <div id="historyWrap" class="hidden mt-8">
         <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>📋 지난 기록</span><select id="histMonth" onchange="loadHistory()" style="padding:6px 8px;border:1.5px solid var(--border,#cdbb91);border-radius:8px;font-size:.82rem;background:#fff"></select></div>
-        <div id="histNote" style="font-size:.72rem;color:var(--muted);margin:2px 0 8px">최근 5일 이내 기록만 수정할 수 있어요. 수정하면 이력이 남아요.</div>
+        <div id="histNote" style="font-size:.72rem;color:var(--muted);margin:2px 0 8px">전월 15일부터의 기록만 수정·삭제할 수 있어요. 수정하면 이력이 남아요.</div>
         <div id="historyList"></div>
       </div>
 
@@ -822,7 +838,7 @@ function applyConfig(cfg){
   SALES_IDS=[].concat.apply([],SALES.map(function(x){return [x[1]+'Amt',x[1]+'Cnt'];}));
   document.getElementById('salesGrid').innerHTML=SALES.map(function(x){
     return '<div class="vendor-grid">'
-      +'<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Amt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
+      +'<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="text" data-money="1" id="'+x[1]+'Amt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
       +'<div class="form-group"><label>'+esc(x[0])+' 건수</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Cnt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">건</span></div></div>'
       +'</div>';
   }).join('');
@@ -832,7 +848,7 @@ function applyConfig(cfg){
   OTH_IDS=OTHERS.map(function(x){return x[1];});
   document.getElementById('othBlock').style.display=OTHERS.length?'block':'none';
   document.getElementById('othGrid').innerHTML=OTHERS.map(function(x){
-    return '<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'" placeholder="0" inputmode="numeric"><span class="unit">원</span></div></div>';
+    return '<div class="form-group"><label>'+esc(x[0])+' 금액</label><div class="unit-wrap"><input type="text" data-money="1" id="'+x[1]+'" placeholder="0" inputmode="numeric"><span class="unit">원</span></div></div>';
   }).join('');
   // 할인 입력 (금액 + 건수) — 브랜드 설정의 할인 항목
   var dl=(cfg.discounts&&cfg.discounts.length?cfg.discounts:DEFAULT_DISCOUNTS).filter(function(d){return d.active!==false;});
@@ -840,7 +856,7 @@ function applyConfig(cfg){
   DISC_IDS=[].concat.apply([],DISCOUNTS.map(function(x){return [x[1],x[1]+'Cnt'];}));
   document.getElementById('discGrid').innerHTML=DISCOUNTS.map(function(x){
     return '<div class="vendor-grid">'
-      +'<div class="form-group"><label>'+x[0]+' 금액</label><div class="unit-wrap"><input type="number" id="'+x[1]+'" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
+      +'<div class="form-group"><label>'+x[0]+' 금액</label><div class="unit-wrap"><input type="text" data-money="1" id="'+x[1]+'" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">원</span></div></div>'
       +'<div class="form-group"><label>'+x[0]+' 건수</label><div class="unit-wrap"><input type="number" id="'+x[1]+'Cnt" placeholder="0" inputmode="numeric" oninput="calcNetSales()"><span class="unit">건</span></div></div>'
       +'</div>';
   }).join('');
@@ -859,7 +875,7 @@ function buildGroups(){
 }
 function renderVendorInputs(){
   var html='',plain='';
-  function field(it){return '<div class="form-group"><label>'+esc(it[0])+'</label><div class="unit-wrap"><input type="number" id="vd_'+it[1]+'" placeholder="0" inputmode="numeric"><span class="unit">원</span></div></div>';}
+  function field(it){return '<div class="form-group"><label>'+esc(it[0])+'</label><div class="unit-wrap"><input type="text" data-money="1" id="vd_'+it[1]+'" placeholder="0" inputmode="numeric"><span class="unit">원</span></div><div class="mtd-cap" id="mtdc_'+it[1]+'"></div></div>';}
   function flush(){if(plain){html+='<div class="vendor-grid">'+plain+'</div>';plain='';}}
   GROUPS.forEach(function(g){
     if(g.isGroup){flush();html+='<div class="sub-title">'+esc(g.name)+'</div><div class="vendor-grid">'+g.items.map(field).join('')+'</div>';}
@@ -1295,24 +1311,35 @@ function closeImgSaveModal(){
 
 // ── 히스토리 ──────────────────────────────────────────────
 var historyVisible=false;
-var historyCache=[],histEditDays=5;
+var historyCache=[],histEditDays=45;
+// 기간 선택: 전월 15일~말일 / 당월 (선택하기 전에는 목록을 불러오지 않음)
+function histPeriods(){
+  var d=new Date(),cm=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
+  var p=new Date(d.getFullYear(),d.getMonth()-1,1),pm=p.getFullYear()+'-'+('0'+(p.getMonth()+1)).slice(-2);
+  return {cur:{month:cm,from:cm+'-01',label:'당월 ('+(d.getMonth()+1)+'월)'},prev:{month:pm,from:pm+'-15',label:'전월 ('+(p.getMonth()+1)+'/15 ~ 말일)'}};
+}
+function histFilterRows(res,key){
+  var per=histPeriods()[key],from=(key==='prev')?(res.editFrom&&res.editFrom.slice(0,7)===per.month?res.editFrom:per.from):per.from;
+  return (res.rows||[]).filter(function(r){return String(r.entryDate)>=from;});
+}
 function histMonthInit(){
   var sel=document.getElementById('histMonth');if(sel.options.length)return;
-  var base=state.entryDate?new Date(state.entryDate+'T00:00:00'):new Date();
-  var d=new Date();d.setDate(1);
-  for(var i=0;i<6;i++){var v=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);var o=document.createElement('option');o.value=v;o.textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월';sel.appendChild(o);d.setMonth(d.getMonth()-1);}
+  var P=histPeriods();
+  [['','기간 선택'],['prev',P.prev.label],['cur',P.cur.label]].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];sel.appendChild(o);});
 }
 function loadHistory(thenShow){
   var wrap=document.getElementById('historyWrap');
   histMonthInit();
+  var key=document.getElementById('histMonth').value;
+  if(thenShow){wrap.classList.remove('hidden');historyVisible=true;}
+  if(!key){document.getElementById('historyList').innerHTML='<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0">위에서 기간(전월 / 당월)을 선택하면 기록이 나와요.</p>';return;}
   showLoading('기록 불러오는 중…');
-  callAPI('getHistory',{branch:state.branch,month:document.getElementById('histMonth').value})
+  callAPI('getHistory',{branch:state.branch,month:histPeriods()[key].month})
     .then(function(res){
       hideLoading();
       if(!res.success){showToast('오류: '+res.error);return;}
       if(res.editDays)histEditDays=res.editDays;
-      renderHistory(res.rows);
-      if(thenShow){wrap.classList.remove('hidden');historyVisible=true;}
+      renderHistory(histFilterRows(res,key));
     })
     .catch(function(e){hideLoading();showToast('오류: '+e.message);});
 }
@@ -1335,10 +1362,10 @@ function histPrep(rows){
   historyCache=rows;return rows;
 }
 function renderHistory(rows){
-  document.getElementById('histNote').textContent='최근 '+histEditDays+'일 이내 기록만 수정·삭제할 수 있어요. 수정하면 이력이 남아요.';
+  document.getElementById('histNote').textContent='전월 15일부터의 기록만 수정·삭제할 수 있어요. 수정하면 이력이 남아요.';
   document.getElementById('historyList').innerHTML=histItemsHtml(histPrep(rows));
 }
-// ── 맨 위 '히스토리' 버튼: 오늘 작성 전에 지난 기록(최대 5일)을 수정·삭제 ──
+// ── 맨 위 '히스토리' 버튼: 오늘 작성 전에 지난 기록(전월 15일~)을 수정·삭제 ──
 var histTopOpen=false,editFromTop=false;
 function openHistTop(){
   var branch=document.getElementById('branchVal').value;
@@ -1348,23 +1375,31 @@ function openHistTop(){
   if(!userName){showToast('사용자명을 먼저 입력해 주세요. (수정한 사람이 이력에 남아요)');return;}
   state.branch=branch;state.userName=userName;state.entryDate=document.getElementById('entryDate').value;
   try{saveDraft();}catch(e){}   // 지금 입력하던 내용은 이 폰에 보관해 둔다 (수정이 끝나면 불러올 수 있음)
-  var d=new Date();d.setDate(1);var opts='';
-  for(var i=0;i<6;i++){var v=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);opts+='<option value="'+v+'">'+d.getFullYear()+'년 '+(d.getMonth()+1)+'월</option>';d.setMonth(d.getMonth()-1);}
-  document.getElementById('histSheet').innerHTML='<h3>📋 지난 기록 · '+esc(branch)+'</h3><div class="scan-sub">오늘 일보를 쓰기 전에 어제·그제 기록을 먼저 고치세요. 최근 '+histEditDays+'일 이내 기록만 수정·삭제할 수 있고, 수정하면 이력이 남아요.</div>'
-   +'<div style="margin-bottom:8px"><select id="histMonthTop" onchange="loadHistTop()" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem;background:#fff">'+opts+'</select></div>'
-   +'<div id="histListTop"><div class="scan-sub">불러오는 중…</div></div>'
+  var P=histPeriods();
+  document.getElementById('histSheet').innerHTML='<h3>📋 지난 기록 · '+esc(branch)+'</h3><div class="scan-sub">오늘 일보를 쓰기 전에 지난 기록을 먼저 고치세요. 전월 15일부터의 기록만 수정·삭제할 수 있고, 수정하면 이력이 남아요.</div>'
+   +'<div style="display:flex;gap:8px;margin:10px 0"><button type="button" id="histPickPrev" class="btn btn-secondary" style="flex:1;margin:0" onclick="pickHistTop(\'prev\')">'+esc(P.prev.label)+'</button><button type="button" id="histPickCur" class="btn btn-secondary" style="flex:1;margin:0" onclick="pickHistTop(\'cur\')">'+esc(P.cur.label)+'</button></div>'
+   +'<div id="histListTop"><div class="scan-sub" style="text-align:center;padding:16px 0">위에서 기간을 선택하면 기록이 나와요.</div></div>'
    +'<div class="btn-row" style="margin-top:10px"><button class="btn btn-secondary" onclick="closeHistTop()">닫기</button></div>';
+  histTopKey='';
   document.getElementById('histModal').classList.add('show');histTopOpen=true;
+}
+var histTopKey='';
+function pickHistTop(key){
+  histTopKey=key;
+  ['prev','cur'].forEach(function(k){var b=document.getElementById(k==='prev'?'histPickPrev':'histPickCur');if(b){b.className='btn '+(k===key?'btn-primary':'btn-secondary');}});
   loadHistTop();
 }
 function closeHistTop(){document.getElementById('histModal').classList.remove('show');histTopOpen=false;}
 function loadHistTop(){
   var el=document.getElementById('histListTop');if(!el)return;
+  if(!histTopKey){el.innerHTML='<div class="scan-sub" style="text-align:center;padding:16px 0">위에서 기간을 선택하면 기록이 나와요.</div>';return;}
+  var key=histTopKey;
   el.innerHTML='<div class="scan-sub">불러오는 중…</div>';
-  callAPI('getHistory',{branch:state.branch,month:document.getElementById('histMonthTop').value}).then(function(res){
+  callAPI('getHistory',{branch:state.branch,month:histPeriods()[key].month}).then(function(res){
+    if(key!==histTopKey)return;
     if(!res.success){el.innerHTML='<div class="scan-sub">오류: '+esc(res.error||'')+'</div>';return;}
     if(res.editDays)histEditDays=res.editDays;
-    el.innerHTML=histItemsHtml(histPrep(res.rows));
+    el.innerHTML=histItemsHtml(histPrep(histFilterRows(res,key)));
   }).catch(function(e){el.innerHTML='<div class="scan-sub">불러오지 못했어요. ('+esc(e.message)+')</div>';});
 }
 function reloadHistory(){if(histTopOpen)loadHistTop();else refreshHistory();}
@@ -1582,6 +1617,7 @@ function resetApp(){endEditCtx&&endEditCtx(false);editFromTop=false;
   historyVisible=false;
   var t=new Date();
   document.getElementById('entryDate').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  lastAutoDate=document.getElementById('entryDate').value;autoDateInit=true;
   applyFixedBranch();
   goStep(1);
   setTimeout(function(){try{checkDraft();}catch(e){}},400);   // 히스토리 수정 전에 입력하던 오늘 내용이 있으면 불러오기 안내
@@ -1637,10 +1673,10 @@ function showSalesReview(){
   (d.payments||[]).forEach(function(r){if(r&&r.id){pay[r.id]=pay[r.id]||{a:0,c:0};pay[r.id].a+=nz(r.amount);pay[r.id].c+=nz(r.count);}});
   (d.discounts||[]).forEach(function(r){if(r&&r.id){dis[r.id]=dis[r.id]||{a:0,c:0};dis[r.id].a+=nz(r.amount);dis[r.id].c+=nz(r.count);}});
   (d.others||[]).forEach(function(r){if(r&&r.id){oth[r.id]=(oth[r.id]||0)+nz(r.amount);}});
-  function amtCnt(prefix,id,label,v){return '<div class="scan-grid"><div><div class="scan-lab">'+esc(label)+' 금액</div><input type="number" id="'+prefix+'A_'+id+'" value="'+nz(v&&v.a)+'" inputmode="numeric" oninput="calcScanSum()"></div><div><div class="scan-lab">'+esc(label)+' 건수</div><input type="number" id="'+prefix+'C_'+id+'" value="'+nz(v&&v.c)+'" inputmode="numeric"></div></div>';}
+  function amtCnt(prefix,id,label,v){return '<div class="scan-grid"><div><div class="scan-lab">'+esc(label)+' 금액</div><input type="text" data-money="1" id="'+prefix+'A_'+id+'" value="'+nz(v&&v.a)+'" inputmode="numeric" oninput="calcScanSum()"></div><div><div class="scan-lab">'+esc(label)+' 건수</div><input type="number" id="'+prefix+'C_'+id+'" value="'+nz(v&&v.c)+'" inputmode="numeric"></div></div>';}
   var ph=SALES.map(function(x){return amtCnt('scp',x[1],x[0],pay[x[1]]);}).join('');
   var dh=DISCOUNTS.map(function(x){return amtCnt('scd',x[1],x[0],dis[x[1]]);}).join('');
-  var oh=OTHERS.map(function(x){return '<div class="scan-lab">'+esc(x[0])+' 금액 (매출 제외)</div><input type="number" id="sco_'+x[1]+'" value="'+nz(oth[x[1]])+'" inputmode="numeric">';}).join('');
+  var oh=OTHERS.map(function(x){return '<div class="scan-lab">'+esc(x[0])+' 금액 (매출 제외)</div><input type="text" data-money="1" id="sco_'+x[1]+'" value="'+nz(oth[x[1]])+'" inputmode="numeric">';}).join('');
   var un=(d.unmatched||[]).map(function(r){return esc(r.label)+' '+nz(r.amount).toLocaleString()+'원'+(nz(r.count)?'('+nz(r.count)+'건)':'');}).join(', ');
   openSheet('<h3>📷 매출 마감 명세표 인식 결과</h3><div class="scan-sub">명세표에 찍힌 값을 읽은 결과예요. 틀린 곳은 고쳐주세요.</div>'
     +'<div class="scan-row"><div class="scan-lab">영업일자</div><input type="date" id="sc_date" value="'+esc(d.businessDate||'')+'">'
@@ -1718,7 +1754,7 @@ function showPurchaseReview(){
       +'<div class="scan-lab">입력할 발주업체</div><select id="prV'+i+'" onchange="toggleReg('+i+')">'+opts+'</select>'
       +reg+link
       +(x._viaAlias?'<div class="scan-note" style="margin:4px 0">🔗 등록된 별칭으로 자동 연결됐어요.</div>':'')
-      +'<div class="scan-lab">금액 (부가세 포함 합계)</div><input type="number" id="prA'+i+'" value="'+(x.total==null?'':x.total)+'" inputmode="numeric">'
+      +'<div class="scan-lab">금액 (부가세 포함 합계)</div><input type="text" data-money="1" id="prA'+i+'" value="'+(x.total==null?'':x.total)+'" inputmode="numeric">'
       +'<div class="scan-lab" style="margin-top:4px">'+(x.supply!=null?'공급가 '+nz(x.supply).toLocaleString()+' + 부가세 '+nz(x.vat).toLocaleString():'')+(x.pages>1?' · '+x.pages+'장':'')+'</div>'
       +(x.note?'<div class="scan-note">⚠ '+esc(x.note)+'</div>':'')
       +'<label style="margin:6px 0 0;display:flex;gap:6px;align-items:center;font-size:.78rem"><input type="checkbox" id="prU'+i+'"'+(x._skip?'':' checked')+' style="width:auto"> 입력칸에 넣기</label></div>';
@@ -1829,13 +1865,17 @@ function draftCtx(){return {branch:document.getElementById('branchVal').value,da
 function fmtDraftTime(t){var m=String(t).match(/\d{4}-(\d\d)-(\d\d) (\d\d):(\d\d)/);return m?(m[1]+'/'+m[2]+' '+m[3]+':'+m[4]):String(t);}
 function renderDraftStatus(msg){
   var st=document.getElementById('draftStatus'),btn=document.getElementById('draftLoadBtn');if(!st)return;
-  if(sharedDraft.has){st.className='draft-status has';st.textContent='📌 임시저장 있음 — '+(sharedDraft.savedBy||'')+' · '+fmtDraftTime(sharedDraft.updatedAt);btn.disabled=false;}
-  else{st.className='draft-status';st.textContent=msg||'이 날짜의 임시저장은 아직 없어요.';btn.disabled=true;}
+  var c=draftCtx(),basis=(c.branch&&c.date)?'\n확인 기준: '+c.branch+' · '+c.date+' (다른 폰과 같아야 해요)':'';
+  if(sharedDraft.has){st.className='draft-status has';st.textContent='📌 임시저장 있음 — '+(sharedDraft.savedBy||'')+' · '+fmtDraftTime(sharedDraft.updatedAt)+basis;}
+  else{st.className='draft-status';st.textContent=(msg||'이 날짜의 임시저장은 아직 없어요.')+basis;}
+  st.style.whiteSpace='pre-line';btn.disabled=false;
 }
 function refreshSharedDraft(){
+  if(!autoDateInit){autoDateInit=true;var _e=document.getElementById('entryDate');if(_e&&_e.value)lastAutoDate=_e.value;}
   if(PREVIEW||editMode)return;
   var c=draftCtx();
   if(!c.branch||!c.date){sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};renderDraftStatus('지점과 기입일을 선택하면 임시저장 여부를 확인해요.');return;}
+  var _k=c.branch+'|'+c.date;if(_k===_rdKey&&Date.now()-_rdAt<4000)return;_rdKey=_k;_rdAt=Date.now();
   callAPI('getDraft',{branch:c.branch,entryDate:c.date}).then(function(res){
     var now=draftCtx();if(now.branch!==c.branch||now.date!==c.date)return;   // 그 사이 선택이 바뀌었으면 무시
     if(res&&res.success&&res.draft)sharedDraft={has:true,updatedAt:res.draft.updatedAt,savedBy:res.draft.savedBy,data:res.draft.data};
@@ -1843,17 +1883,28 @@ function refreshSharedDraft(){
     renderDraftStatus(res&&res.success===false?('임시저장 확인 실패: '+res.error):null);
   }).catch(function(){renderDraftStatus('임시저장 확인에 실패했어요. 잠시 후 다시 시도해 주세요.');});
 }
-function loadSharedDraft(){
-  if(!sharedDraft.has||!sharedDraft.data)return;
-  var v=sharedDraft.data,n=0;
+function applyDraftData(v){
+  var n=0;
   Object.keys(v).forEach(function(id){
     if(id==='branchVal'||id==='userName'||id==='entryDate')return;
-    var val=v[id];if(val===''||val==='0'||val==null)return;   // 비어 있는 칸은 건드리지 않아 지금 입력한 값이 유지된다
+    var val=v[id];if(val===''||val==='0'||val==null)return;
     var el=document.getElementById(id);if(!el||el.type==='file'||el.readOnly)return;
     el.value=val;n++;try{el.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
   });
   calcNetSales();
   showToast('임시저장 내용을 채웠어요 ('+n+'칸). 금액을 확인하고 매출을 입력해 주세요.');
+}
+// 누를 때마다 서버에서 최신 내용을 다시 받아온다 (다른 폰이 방금 저장한 것도 바로 보이게)
+function loadSharedDraft(){
+  var c=draftCtx();
+  if(!c.branch||!c.date){showToast('지점과 기입일을 먼저 선택해 주세요.');return;}
+  showLoading('임시저장 확인 중…');
+  callAPI('getDraft',{branch:c.branch,entryDate:c.date}).then(function(res){
+    hideLoading();
+    if(!res||res.success===false){showToast('확인 실패: '+String((res&&res.error)||'').replace(/^LOCK_BUSY:\s*/,'')+' (잠시 후 다시 눌러 주세요)');return;}
+    if(res.draft){sharedDraft={has:true,updatedAt:res.draft.updatedAt,savedBy:res.draft.savedBy,data:res.draft.data};renderDraftStatus();applyDraftData(res.draft.data||{});}
+    else{sharedDraft={has:false,updatedAt:'',savedBy:'',data:null};renderDraftStatus();showToast('임시저장이 없어요. 지점·기입일이 저장한 폰과 같은지 확인해 주세요. ('+c.branch+' · '+c.date+')');}
+  }).catch(function(e){hideLoading();showToast('확인이 안 됐어요. 잠시 후 다시 눌러 주세요. ('+e.message+')');});
 }
 function saveSharedDraft(force){
   if(editMode){showToast('수정 모드에서는 임시저장을 쓸 수 없어요.');return;}
@@ -1875,7 +1926,20 @@ function saveSharedDraft(force){
     renderDraftStatus();showToast('임시저장했어요. 마감 담당자가 불러올 수 있어요.');
   }).catch(function(e){hideLoading();showToast('임시저장이 안 됐어요. 잠시 후 다시 눌러 주세요. ('+e.message+')');});
 }
-document.addEventListener('change',function(e){if(e.target&&(e.target.id==='entryDate'))refreshSharedDraft();});
+var lastAutoDate='',autoDateInit=false,_rdKey='',_rdAt=0;
+function todayStr(){var t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+document.addEventListener('change',function(e){if(e.target&&(e.target.id==='entryDate')){lastAutoDate='';autoDateInit=true;refreshSharedDraft();}});   // 직접 고른 날짜는 자동 갱신하지 않는다
+function formHasInput(){var v=collectForm();return Object.keys(v).some(function(k){return k!=='entryDate'&&k!=='branchVal'&&k!=='userName'&&k!=='__staff'&&v[k]!==''&&v[k]!=='0';});}
+// 홈 화면 앱은 며칠씩 켜져 있을 수 있다: 다시 열면 오늘 날짜로 바꾸고 임시저장을 새로 확인한다
+function onAppVisible(){
+  if(document.hidden||editMode)return;
+  var s1=document.getElementById('step1');if(!s1||s1.classList.contains('hidden'))return;
+  var el=document.getElementById('entryDate'),t=todayStr();
+  if(el&&lastAutoDate&&el.value===lastAutoDate&&t!==lastAutoDate&&!formHasInput()){el.value=t;lastAutoDate=t;}
+  refreshSharedDraft();
+}
+document.addEventListener('visibilitychange',onAppVisible);window.addEventListener('focus',onAppVisible);window.addEventListener('pageshow',onAppVisible);
+setInterval(function(){if(!document.hidden)refreshSharedDraft();},300000);   // 5분마다 (서버 부담 최소화)
 function draftKey(){return 'draft_'+BRAND_ID;}
 var _draftT=null;
 function saveDraft(){
@@ -1933,7 +1997,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-11-v31';
+var APP_VER='2026-12-16-v34';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
@@ -2067,6 +2131,99 @@ function showLoading(txt){document.getElementById('loadingText').textContent=txt
   var hb=document.getElementById('loadingHelp');hb.style.display='none';clearTimeout(_loadTimer);_loadTimer=setTimeout(function(){hb.style.display='inline-block';},15000);}
 function hideLoading(){document.getElementById('loading').classList.remove('show');clearTimeout(_loadTimer);document.getElementById('loadingHelp').style.display='none';}
 function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2800);}
+
+// ── 금액 입력칸: 천 단위 콤마 표시 + 합계 자동 갱신 ──────────────────
+// 화면에는 1,234,567 로 보이지만, 코드가 읽는 값(.value)은 항상 숫자만(1234567)이라 저장·수정·임시저장 동작은 그대로입니다.
+(function(){
+  var proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  function rawOf(s){s=String(s==null?'':s);var neg=/^\s*-/.test(s);var d=s.replace(/[^0-9]/g,'');return d?(neg?'-':'')+d:(neg?'-':'');}
+  function fmt(raw){if(raw===''||raw==='-')return raw;var neg=raw.charAt(0)==='-';var d=neg?raw.slice(1):raw;return (neg?'-':'')+d.replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+  var tm=0;
+  function changed(){clearTimeout(tm);tm=setTimeout(function(){try{if(typeof SALES!=='undefined'&&SALES&&SALES.length&&document.getElementById('totalSales'))calcNetSales();}catch(e){}try{calcVendorTotal();}catch(e){}try{if(window.mtdRender)mtdRender();}catch(e){}},0);}
+  function enhance(el){
+    if(el._money)return;el._money=1;
+    el.type='text';el.setAttribute('inputmode','numeric');el.setAttribute('autocomplete','off');
+    var cur=proto.get.call(el);
+    Object.defineProperty(el,'value',{configurable:true,
+      get:function(){return rawOf(proto.get.call(el));},
+      set:function(v){proto.set.call(el,fmt(rawOf(v)));changed();}});
+    if(cur!=='')proto.set.call(el,fmt(rawOf(cur)));
+    el.addEventListener('input',function(){
+      var s=proto.get.call(el),pos=el.selectionStart,digitsBefore=s.slice(0,pos).replace(/[^0-9]/g,'').length;
+      var f=fmt(rawOf(s));if(f!==s){proto.set.call(el,f);
+        var np=0,cnt=0;while(np<f.length&&cnt<digitsBefore){if(/[0-9]/.test(f.charAt(np)))cnt++;np++;}
+        try{el.setSelectionRange(np,np);}catch(e){}}
+      changed();
+    });
+  }
+  function scan(root){(root.querySelectorAll?root.querySelectorAll('input[data-money]'):[]).forEach(enhance);}
+  scan(document);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches('input[data-money]'))enhance(n);scan(n);}});});}).observe(document.body,{childList:true,subtree:true});
+  window.calcVendorTotal=function(){
+    var el=document.getElementById('vendorTotalDisplay');if(!el)return;
+    var t=0;(typeof VENDOR_KEYS!=='undefined'?VENDOR_KEYS:[]).forEach(function(k){var e=document.getElementById('vd_'+k);if(e)t+=Number(e.value)||0;});
+    el.textContent=fmtWon(t);
+  };
+})();
+
+// ── 월 누적 미리보기: 기입일이 속한 달 1일부터 '지금 입력한 값까지'의 누적을 제출 전에 보여줌 ──────────
+(function(){
+  var M={key:'',data:null,state:'idle'},busy='';
+  function ymLabel(ym){return Number(String(ym).slice(5,7))+'월';}
+  function cur(){var b=document.getElementById('branchVal'),d=document.getElementById('entryDate');return {branch:b?b.value:'',date:d?d.value:''};}
+  function sum(ids,sfx){return ids.reduce(function(a,k){var e=document.getElementById(k+(sfx||''));return a+(e?Number(e.value)||0:0);},0);}
+  window.mtdRender=function(){
+    var bs=document.getElementById('mtdSales'),bv=document.getElementById('mtdVendor');if(!bs||!bv)return;
+    var c=cur(),ok=M.data&&M.key===c.branch+'|'+c.date;
+    if(!c.branch||!c.date){bs.style.display='none';bv.style.display='none';return;}
+    if(!ok){
+      var msg=M.state==='fail'?'누적을 불러오지 못했어요. (제출에는 영향 없어요)':'📆 이번 달 누적 불러오는 중…';
+      bs.style.display=bv.style.display='block';bs.innerHTML=bv.innerHTML='<span class="mtd-s">'+msg+'</span>';
+      (typeof VENDOR_KEYS!=='undefined'?VENDOR_KEYS:[]).forEach(function(k){var e=document.getElementById('mtdc_'+k);if(e)e.innerHTML='';});
+      return;
+    }
+    var b=M.data.before,lab=ymLabel(M.data.month);
+    var t=typeof SALES!=='undefined'?sum(SALES.map(function(x){return x[1]+'Amt';})):0;
+    var dsc=typeof DISCOUNTS!=='undefined'?sum(DISCOUNTS.map(function(x){return x[1];})):0;
+    var gross=t+dsc,net=t;
+    var order=sum((typeof VENDOR_KEYS!=='undefined'?VENDOR_KEYS:[]).map(function(k){return 'vd_'+k;}));
+    var accG=(Number(b.totalSales)||0)+gross,accN=(Number(b.totalNetSales)||0)+net,accO=(Number(b.totalOrderAmt)||0)+order;
+    bs.style.display='block';
+    var hd='<div class="mtd-h">📆 ['+lab+' 누적현황] <span class="mtd-s">1일~기입일 · 단위 원</span></div>';
+    function N(v){return (Number(v)||0).toLocaleString('ko-KR');}
+    function row(n,bf,td,ac){return '<tr><td>'+n+'</td><td>'+N(bf)+'</td><td>'+N(td)+'</td><td class="acc">'+N(ac)+'</td></tr>';}
+    var th='<tr><th></th><th>전일 누적액</th><th>당일 입력</th><th>기입 시 누적</th></tr>';
+    bs.innerHTML=hd+'<table class="mtd-t">'+th+row('총매출',b.totalSales,gross,accG)+row('순매출',b.totalNetSales,net,accN)+'</table>';
+    bv.style.display='block';
+    var rate=accN>0?(accO/accN*100).toFixed(1)+'%':'—';
+    var brate=(Number(b.totalNetSales)>0)?((Number(b.totalOrderAmt)||0)/Number(b.totalNetSales)*100).toFixed(1)+'%':'—';
+    bv.innerHTML=hd+'<table class="mtd-t">'+th+row('발주 입고액',b.totalOrderAmt,order,accO)
+      +'<tr><td>누적 원가율</td><td>'+brate+'</td><td>—</td><td class="acc">'+rate+'</td></tr></table>';
+    var vt=b.vendorTotals||{};
+    (typeof VENDOR_KEYS!=='undefined'?VENDOR_KEYS:[]).forEach(function(k){
+      var e=document.getElementById('mtdc_'+k),inp=document.getElementById('vd_'+k);if(!e||!inp)return;
+      var today=Number(inp.value)||0,before=Number(vt[k])||0;
+      e.innerHTML='<table><tr><th>전일 누적</th><th>기입 시 누적</th></tr><tr><td>'+(before).toLocaleString('ko-KR')+'</td><td class="acc">'+(before+today).toLocaleString('ko-KR')+'</td></tr></table>';
+    });
+  };
+  window.mtdEnsure=function(){
+    var c=cur(),key=c.branch+'|'+c.date;
+    if(!c.branch||!c.date||M.key===key&&(M.data||M.state==='fail')||busy===key){mtdRender();return;}
+    busy=key;M.state='loading';mtdRender();
+    callAPI('getMonthToDate',{branch:c.branch,entryDate:c.date}).then(function(res){
+      busy='';var c2=cur();
+      if(!res||!res.success||!res.before){if(key===c2.branch+'|'+c2.date){M.key=key;M.data=null;M.state='fail';mtdRender();}return;}
+      M.key=key;M.data=res;M.state='ok';mtdRender();
+      if(key!==c2.branch+'|'+c2.date)mtdEnsure();
+    }).catch(function(){busy='';var c2=cur();if(key===c2.branch+'|'+c2.date){M.key=key;M.data=null;M.state='fail';mtdRender();}});
+  };
+  window.mtdRefresh=function(){M.key='';M.data=null;M.state='idle';mtdEnsure();};
+  // 입력할 때마다 즉시 다시 계산 (서버 호출 없음) · 지점/날짜가 바뀌면 새로 불러옴
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='entryDate')mtdEnsure();else mtdRender();},true);
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='entryDate')mtdEnsure();},true);
+  setInterval(function(){try{mtdEnsure();}catch(e){}},1500);
+  setTimeout(function(){try{mtdEnsure();}catch(e){}},1200);
+})();
 </script>
 </body>
 </html>
