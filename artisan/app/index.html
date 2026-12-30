@@ -1462,7 +1462,7 @@ function vendConfirmYes(){
       loadVend();try{refreshHistory();}catch(e){}return;
     }
     var x=list[i];
-    callAPI('updateVendorAmount',{recordId:x.rec.recordId,vendorId:vid,amount:x.to,editor:state.userName}).then(function(res){
+    callAPI('updateVendorAmount',{recordId:x.rec.recordId,vendorId:vid,amount:x.to,editor:state.userName,expected:x.from}).then(function(res){
       if(res&&res.success)okN++;else fail=(res&&res.error)||'저장 실패';
       next(i+1);
     }).catch(function(e){fail=e.message;next(i+1);});
