@@ -438,6 +438,35 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
 .mtd-cap th{background:#faf7f0;color:var(--muted);font-weight:600;padding:3px 6px;text-align:right}
 .mtd-cap td{padding:4px 6px;text-align:right;color:var(--accent2)}
 .mtd-cap td.acc{font-weight:800;color:var(--accent);background:#f3f7fd}
+
+.hdr-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:340px;margin:10px auto 0}
+.hdr-btns .install-btn,.hdr-btns .help-btn{flex:0 0 calc(50% - 4px);margin:0!important;padding:8px 6px!important;text-align:center;white-space:nowrap}
+.vend-find{display:flex;align-items:center;gap:8px;margin-bottom:8px}.vend-find label{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.vend-find input{flex:1;padding:9px 10px;border:1.5px solid var(--border,#cdbb91);border-radius:10px;font-size:.9rem;background:#fff}
+.vend-row.flash{animation:vflash 1.6s}@keyframes vflash{0%,60%{background:#ffe9a8}100%{background:transparent}}
+.vc-back{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px}
+.vc-box{background:#fff;border-radius:16px;max-width:360px;width:100%;padding:18px 16px;max-height:86vh;overflow:auto}
+.vc-box h4{margin:0 0 10px;font-size:1.02rem}
+.vc-item{font-size:.9rem;line-height:1.5;padding:8px 10px;background:#faf6ea;border-radius:10px;margin-bottom:6px}
+.vc-item b{color:#b85c00}
+.vc-rate{margin:10px 0;padding:10px 12px;border-radius:10px;background:#112044;color:#fff;font-size:.88rem}
+.vc-rate .big{font-size:1.1rem;font-weight:700}.vc-rate .up{color:#ffb4a8}.vc-rate .dn{color:#a8e6b4}
+.vc-btns{display:flex;gap:8px;margin-top:12px}.vc-btns button{flex:1;margin:0}
+.vend-sheet-flex{display:flex!important;flex-direction:column;overflow:hidden!important}
+.vend-top{flex:0 0 auto}.vend-top h3{margin-top:0}
+#vendBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vend-foot{flex:0 0 auto;margin-top:10px}
+.vend-bar{display:flex;gap:8px;margin:10px 0}
+.vend-sel{width:100%;padding:10px 12px;border:1.5px solid var(--border,#cdbb91);border-radius:10px;font-size:.95rem;background:#fff;margin-bottom:8px}
+.vend-sum{display:flex;justify-content:space-between;align-items:center;background:var(--accent,#2a3a5c);color:#fff;border-radius:12px;padding:10px 14px;margin:8px 0}
+.vend-sum b{font-size:1.05rem}.vend-sum small{opacity:.8;font-size:.72rem}
+.vend-row{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center;border-bottom:1px solid var(--border,#e6dcc3);padding:7px 2px}
+.vend-row.dirty{background:#fff7da;border-radius:8px}
+.vend-row.none{opacity:.55}.vend-row.lock{opacity:.7}
+.vend-d{font-size:.85rem;font-weight:700}.vend-d small{display:block;font-weight:400;color:var(--muted);font-size:.68rem}
+.vend-in{width:100%;text-align:right;padding:8px 10px;border:1.5px solid var(--border,#cdbb91);border-radius:8px;font-size:.95rem;background:#fff}
+.vend-txt{text-align:right;font-size:.9rem;color:var(--muted)}
+.vend-row.dirty .vend-in{border-color:#d99a00;background:#fffdf3}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -450,6 +479,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
 <div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text" id="loadingText">잠시만 기다려 주세요…</div><button class="loading-help" id="loadingHelp" onclick="openHelp(true)">오래 걸리나요? 🛟 문제 해결</button></div>
 <div class="help-modal" id="helpModal"><div class="help-sheet" id="helpSheet"></div></div>
 <div class="scan-modal" id="histModal"><div class="scan-sheet" id="histSheet"></div></div>
+<div class="scan-modal" id="vendModal"><div class="scan-sheet" id="vendSheet"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="scanFile" accept="image/*" multiple class="hidden" onchange="onScanFiles(this)">
 <div class="scan-modal" id="scanModal"><div class="scan-sheet" id="scanSheet"></div></div>
@@ -494,7 +524,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
   <img id="brandLogo" class="brand-logo hidden" alt="">
   <h1 id="brandTitle">매출일보</h1>
   <div class="subtitle" id="brandSub">일일 매출일보</div>
-  <div><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button><button class="help-btn" id="histBtn" onclick="openHistTop()">📋 히스토리</button></div>
+  <div class="hdr-btns"><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button><button class="help-btn" id="histBtn" onclick="openHistTop()">📋 히스토리</button><button class="help-btn" id="vendBtn" onclick="openVendEdit()">📦 업체입고수정</button></div>
 </header>
 
 <!-- 스텝 인디케이터 -->
@@ -1310,6 +1340,139 @@ function closeImgSaveModal(){
 }
 
 // ── 히스토리 ──────────────────────────────────────────────
+
+// ── 업체 입고 수정: 지점·업체를 고르면 그 달에 기입한 업체 금액을 날짜별로 보고 고친다 ──
+var vendOpen=false,vendKey='',vendRowsAll=[],vendRes=null;
+function vendMoney(n){return Number(n||0).toLocaleString('ko-KR');}
+function vendRaw(s){s=String(s==null?'':s);var neg=/^\s*-/.test(s);var d=s.replace(/[^0-9]/g,'');return d?(neg?'-':'')+d:(neg?'-':'');}
+function vendDow(ymd){var d=new Date(ymd+'T00:00:00');return '일월화수목금토'.charAt(d.getDay());}
+function openVendEdit(){
+  var branch=document.getElementById('branchVal').value;
+  var userName=document.getElementById('userName').value.trim();
+  if(editMode){showToast('수정 중에는 열 수 없어요. 먼저 수정을 끝내거나 취소해 주세요.');return;}
+  if(!branch){showToast('지점을 먼저 선택해 주세요.');return;}
+  if(!userName){showToast('사용자명을 먼저 입력해 주세요. (수정한 사람이 이력에 남아요)');return;}
+  state.branch=branch;state.userName=userName;state.entryDate=document.getElementById('entryDate').value;
+  try{saveDraft();}catch(e){}
+  var P=histPeriods();
+  var opts=(CFG.vendors||[]).filter(function(v){return v.active!==false;}).map(function(v){return '<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>';}).join('');
+  document.getElementById('vendSheet').innerHTML='<div class="vend-top"><h3>📦 업체 입고 수정 · '+esc(branch)+'</h3>'
+   +'<div class="vend-bar"><button type="button" id="vendPickPrev" class="btn btn-secondary" style="flex:1;margin:0" onclick="pickVend(\'prev\')">'+esc(P.prev.label)+'</button><button type="button" id="vendPickCur" class="btn btn-secondary" style="flex:1;margin:0" onclick="pickVend(\'cur\')">'+esc(P.cur.label)+'</button></div>'
+   +'<select id="vendSel" class="vend-sel" onchange="renderVend()"><option value="">업체 선택</option>'+opts+'</select>'
+   +'<div class="vend-find"><label for="vendDate">📅 날짜 찾기</label><input type="date" id="vendDate" onchange="vendGoto()"></div>'
+   +'<div id="vendSumBox"></div></div><div id="vendBody"><div class="scan-sub" style="text-align:center;padding:16px 0">기간과 업체를 선택하면 기록이 나와요.</div></div>'
+   +'<div class="btn-row vend-foot"><button class="btn btn-secondary" onclick="closeVend()">닫기</button><button class="btn btn-primary" id="vendSave" onclick="saveVend()" disabled>변경 저장</button></div>';
+  vendKey='';vendRowsAll=[];vendRes=null;
+  document.getElementById('vendSheet').classList.add('vend-sheet-flex');document.getElementById('vendModal').classList.add('show');vendOpen=true;
+}
+function vendGoto(){
+  var v=document.getElementById('vendDate').value;if(!v)return;
+  var el=document.getElementById('vd-'+v)||document.querySelector('[data-ymd="'+v+'"]');
+  if(!el){showToast('선택한 기간에 없는 날짜예요.');return;}
+  var bd=document.getElementById('vendBody');bd.scrollTo({top:el.offsetTop-bd.offsetTop-bd.clientHeight/2+el.clientHeight/2,behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+}
+function closeVend(){
+  if(vendDirtyList().length&&!confirm('저장하지 않은 변경이 있어요. 닫을까요?'))return;
+  document.getElementById('vendModal').classList.remove('show');vendOpen=false;
+}
+function pickVend(key){
+  if(vendDirtyList().length&&!confirm('저장하지 않은 변경이 있어요. 기간을 바꿀까요?'))return;
+  vendKey=key;
+  ['prev','cur'].forEach(function(k){var b=document.getElementById(k==='prev'?'vendPickPrev':'vendPickCur');if(b)b.className='btn '+(k===key?'btn-primary':'btn-secondary');});
+  loadVend();
+}
+function loadVend(){
+  var el=document.getElementById('vendBody');if(!el||!vendKey)return;
+  var key=vendKey;
+  el.innerHTML='<div class="scan-sub">불러오는 중…</div>';
+  callAPI('getHistory',{branch:state.branch,month:histPeriods()[key].month}).then(function(res){
+    if(key!==vendKey)return;
+    if(!res.success){el.innerHTML='<div class="scan-sub">오류: '+esc(res.error||'')+'</div>';return;}
+    vendRes=res;vendRowsAll=histFilterRows(res,key);
+    vendRowsAll.forEach(function(r){if(r.vendors)Object.keys(r.vendors).forEach(function(k){r[k]=r.vendors[k];});});
+    renderVend();
+  }).catch(function(e){el.innerHTML='<div class="scan-sub">불러오지 못했어요. ('+esc(e.message)+')</div>';});
+}
+function vendDays(){
+  var P=histPeriods()[vendKey],from=P.from,today=(vendRes&&vendRes.today)||new Date().toISOString().slice(0,10);
+  if(vendKey==='prev'&&vendRes&&vendRes.editFrom&&vendRes.editFrom.slice(0,7)===P.month)from=vendRes.editFrom;
+  var y=+P.month.slice(0,4),m=+P.month.slice(5,7),last=new Date(y,m,0).getDate(),out=[];
+  for(var d=+from.slice(8,10);d<=last;d++){var ymd=P.month+'-'+('0'+d).slice(-2);if(ymd>today)break;out.push(ymd);}
+  return out;
+}
+function renderVend(){
+  var el=document.getElementById('vendBody');if(!el)return;
+  var vid=document.getElementById('vendSel').value;
+  if(!vendKey||!vid){document.getElementById('vendSumBox').innerHTML='';el.innerHTML='<div class="scan-sub" style="text-align:center;padding:16px 0">기간과 업체를 선택하면 기록이 나와요.</div>';updVendSave();return;}
+  var days=vendDays(),html='',total=0,cnt=0;
+  var di=document.getElementById('vendDate');if(di&&days.length){di.min=days[0];di.max=days[days.length-1];if(di.value&&(di.value<di.min||di.value>di.max))di.value='';}
+  days.forEach(function(ymd){
+    var recs=vendRowsAll.filter(function(r){return r.entryDate===ymd;});
+    var dl='<div class="vend-d">'+ymd.slice(5,7)*1+'/'+ymd.slice(8,10)*1+' ('+vendDow(ymd)+')</div>';
+    if(!recs.length){html+='<div class="vend-row none" id="vd-'+ymd+'">'+dl+'<div class="vend-txt">기록 없음</div></div>';return;}
+    recs.forEach(function(r){
+      var v=Number(r[vid]||0),idx=vendRowsAll.indexOf(r);total+=v;if(v)cnt++;
+      var who='<small>'+esc(r.userName)+'</small>';
+      if(!r.editable){html+='<div class="vend-row lock" id="vd-'+ymd+'"><div class="vend-d">'+dl.replace(/<\/?div[^>]*>/g,'')+who+'</div><div class="vend-txt">'+vendMoney(v)+' 원 · 수정기간 지남</div></div>';return;}
+      html+='<div class="vend-row" id="vr'+idx+'" data-ymd="'+ymd+'"><div class="vend-d">'+ymd.slice(5,7)*1+'/'+ymd.slice(8,10)*1+' ('+vendDow(ymd)+')'+who+'</div><input class="vend-in" id="vi'+idx+'" inputmode="numeric" autocomplete="off" data-orig="'+v+'" value="'+vendMoney(v)+'" oninput="vendInput('+idx+')" onfocus="this.select()"></div>';
+    });
+  });
+  document.getElementById('vendSumBox').innerHTML='<div class="vend-sum"><div><small>'+esc(document.getElementById('vendSel').selectedOptions[0].text)+' · 당월 합계</small><br><b id="vendTotal">'+vendMoney(total)+' 원</b></div><div style="text-align:right"><small>입고 있는 날</small><br><b id="vendCnt">'+cnt+'일</b></div></div>';
+  el.innerHTML=html;
+  updVendSave();
+}
+function vendInput(idx){
+  var el=document.getElementById('vi'+idx);if(!el)return;
+  var raw=vendRaw(el.value),f=raw===''||raw==='-'?raw:(raw.charAt(0)==='-'?'-':'')+raw.replace('-','').replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  if(f!==el.value)el.value=f;
+  document.getElementById('vr'+idx).classList.toggle('dirty',(Number(raw)||0)!==Number(el.dataset.orig));
+  var total=0,cnt=0,vid=document.getElementById('vendSel').value;
+  vendRowsAll.forEach(function(r,i){var inp=document.getElementById('vi'+i);var v=inp?(Number(vendRaw(inp.value))||0):Number(r[vid]||0);
+    if(r.entryDate&&vendRowsAll.indexOf(r)===i){total+=v;if(v)cnt++;}});
+  document.getElementById('vendTotal').textContent=vendMoney(total)+' 원';document.getElementById('vendCnt').textContent=cnt+'일';
+  updVendSave();
+}
+function vendDirtyList(){
+  var out=[];if(!vendOpen)return out;
+  vendRowsAll.forEach(function(r,i){var inp=document.getElementById('vi'+i);if(!inp)return;var v=Number(vendRaw(inp.value))||0;if(v!==Number(inp.dataset.orig))out.push({idx:i,rec:r,from:Number(inp.dataset.orig),to:v});});
+  return out;
+}
+function updVendSave(){var b=document.getElementById('vendSave');if(!b)return;var n=vendDirtyList().length;b.disabled=!n;b.textContent=n?('변경 '+n+'건 저장'):'변경 저장';}
+function saveVend(){
+  var list=vendDirtyList();if(!list.length)return;
+  var vid=document.getElementById('vendSel').value,vname=document.getElementById('vendSel').selectedOptions[0].text;
+  var rows=(vendRes&&vendRes.rows)||[],ord=0,net=0,delta=0;
+  rows.forEach(function(r){ord+=Number(r.dailyOrderTotal)||0;net+=Number(r.netSales)||0;});
+  list.forEach(function(x){delta+=x.to-x.from;});
+  var r0=net>0?ord/net*100:0,r1=net>0?(ord+delta)/net*100:0,df=r1-r0;
+  var md=function(y){return (y.slice(5,7)*1)+'월 '+(y.slice(8,10)*1)+'일';};
+  var h='<div class="vc-back" id="vendConfirm"><div class="vc-box"><h4>아래 내용으로 수정할까요?</h4>'
+   +list.map(function(x){return '<div class="vc-item">'+md(x.rec.entryDate)+' <b>'+esc(vname)+'</b> 금액을<br><b>'+vendMoney(x.from)+'원</b>에서 <b>'+vendMoney(x.to)+'원</b>으로 수정하시겠어요?</div>';}).join('')
+   +'<div class="vc-rate">'+(vendKey==='prev'?'전월':'당월')+' 누적 원가율<br><span class="big">'+r0.toFixed(1)+'% → '+r1.toFixed(1)+'%</span> <span class="'+(df>0?'up':'dn')+'">('+(df>0?'+':'')+df.toFixed(1)+'%p '+(df>0?'상승':df<0?'하락':'변동 없음')+')</span></div>'
+   +'<div style="font-size:.72rem;color:#8a7a5a">수정자('+esc(state.userName)+')와 변경 내용이 이력에 남아요.</div>'
+   +'<div class="vc-btns"><button class="btn btn-secondary" onclick="vendConfirmNo()">취소</button><button class="btn btn-primary" onclick="vendConfirmYes()">수정 확인</button></div></div></div>';
+  var d=document.createElement('div');d.innerHTML=h;document.body.appendChild(d.firstChild);
+}
+function vendConfirmNo(){var e=document.getElementById('vendConfirm');if(e)e.remove();}
+function vendConfirmYes(){
+  vendConfirmNo();
+  var list=vendDirtyList();if(!list.length)return;
+  var vid=document.getElementById('vendSel').value;
+  var b=document.getElementById('vendSave');b.disabled=true;b.textContent='저장 중…';
+  var okN=0,fail='';
+  (function next(i){
+    if(i>=list.length){
+      if(fail)showToast('일부 실패: '+fail);else showToast(okN+'건 저장했어요.');
+      loadVend();try{refreshHistory();}catch(e){}return;
+    }
+    var x=list[i];
+    callAPI('updateVendorAmount',{recordId:x.rec.recordId,vendorId:vid,amount:x.to,editor:state.userName}).then(function(res){
+      if(res&&res.success)okN++;else fail=(res&&res.error)||'저장 실패';
+      next(i+1);
+    }).catch(function(e){fail=e.message;next(i+1);});
+  })(0);
+}
+
 var historyVisible=false;
 var historyCache=[],histEditDays=45;
 // 기간 선택: 전월 15일~말일 / 당월 (선택하기 전에는 목록을 불러오지 않음)
@@ -1597,6 +1760,7 @@ function cancelEdit() {
 // ── 스텝 전환 ─────────────────────────────────────────────
 function goStep(n){
   var hb=document.getElementById('histBtn');if(hb)hb.style.display=(n===1&&!editMode)?'':'none';
+  var vb=document.getElementById('vendBtn');if(vb)vb.style.display=(n===1&&!editMode)?'':'none';
   if(n===3)setTimeout(function(){try{fitCapture();}catch(e){}},0);   // 3단계가 화면에 나온 뒤 일보 이미지 크기·특이사항 맞춤
   ['step1','step2','step3'].forEach(function(id,i){document.getElementById(id).classList.toggle('hidden',i!==n-1);});
   for(var i=1;i<=3;i++){var d=document.getElementById('sd'+i);d.classList.remove('active','done');if(i<n)d.classList.add('done');if(i===n)d.classList.add('active');}
@@ -1997,7 +2161,7 @@ function callAPI(action,params,ms){
   return withTimeout(req,ms||60000,action).then(function(r){return r.json();}).then(function(res){if(res&&res.success===false)logErr('api:'+action,res.error);return res;},function(e){logErr('api:'+action,e.message);throw e;});
 }
 // ── 오류 수집 · 문제 해결 ─────────────────────────────────
-var APP_VER='2026-12-16-v34';
+var APP_VER='2026-12-30-v36';
 var ERRLOG=[];
 function logErr(src,msg){try{var d=new Date();ERRLOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),src:String(src||''),msg:String(msg||'').slice(0,200)});if(ERRLOG.length>30)ERRLOG.shift();}catch(e){}}
 window.addEventListener('error',function(e){logErr('js',(e.message||'')+(e.lineno?' @'+e.lineno:''));});
