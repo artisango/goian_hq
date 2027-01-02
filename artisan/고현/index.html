@@ -524,7 +524,7 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
   <img id="brandLogo" class="brand-logo hidden" alt="">
   <h1 id="brandTitle">매출일보</h1>
   <div class="subtitle" id="brandSub">일일 매출일보</div>
-  <div class="hdr-btns"><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button><button class="help-btn" id="histBtn" onclick="openHistTop()">📋 히스토리</button><button class="help-btn" id="vendBtn" onclick="openVendEdit()">📦 업체입고수정</button></div>
+  <div class="hdr-btns"><button class="install-btn" id="installBtn" onclick="showInstallGuide()">📲 앱으로 설치</button><button class="help-btn" onclick="openHelp()">🛟 문제 해결</button><button class="help-btn" id="histBtn" onclick="openHistTop()">📋 히스토리</button><button class="help-btn" id="vendBtn" onclick="openVendEdit()">📦 업체입고수정</button><button class="help-btn" onclick="location.href='https://sammon901216-alt.github.io/staff_app/KOIAN/?go=close'">↩ OPS 마감보고</button></div>
 </header>
 
 <!-- 스텝 인디케이터 -->
@@ -721,6 +721,8 @@ input[type=text],input[type=number],input[type=date],textarea,.branch-btn,.staff
         <div id="capYoyBody" style="font-size:.78rem;color:var(--muted);min-height:58px">불러오는 중…</div>
       </div><!-- /capture-card -->
       </div><!-- /capWrap -->
+      <a class="btn btn-primary" id="opsBack" href="https://sammon901216-alt.github.io/staff_app/KOIAN/?go=close" style="display:block;text-align:center;text-decoration:none;margin-top:12px">↩ OPS 마감보고로 돌아가기</a>
+      <div style="font-size:.74rem;color:var(--muted,#7a6a50);text-align:center;margin-top:6px">이미지를 단톡방에 올린 뒤 눌러 주세요. 이벤트 내역이 자동으로 채워져요.</div>
 
       <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary" onclick="toggleMyRecords()">📝 오늘 내 기록 보기/수정</button>
